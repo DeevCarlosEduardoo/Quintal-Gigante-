@@ -57,3 +57,9 @@ Y folha Â· B mochila Â· C craft Â· K construir (R gira, X cancela) Â· M 
 - [ ] Spawn: nos primeiros 5 min nenhum bicho ataca perto da tampinha (<100 studs); formiga vermelha so longe (~150,-120); operarias neutras.
 - [ ] HUD 1920x1080 e 1280x720: Construir [K], Caderno [M], Esquadrao [P] sem sobrepor painel de tier, missao, hotbar, minimapa; Tarefas (J) abre no centro.
 - [ ] FPS no spawn e a noite (28 pares de olhos); brilho dos recursos ainda visivel.
+
+## QG-023 conferir (imersao visual)
+- [ ] De perto (<20 studs) cada especie le-se sem o nome: joaninha, lagarta, sapo (olhos no topo), vespa (asas, ferrao), soldado (mandibulas), grilo (asa dobrada, cercos), tatuzinho, pulgao, girino, barata-d'agua. Comparar com os sprites aprovados e anotar diferencas.
+- [ ] Sombra escura sob cada criatura: nao flutua em encosta nem parece placa.
+- [ ] Props do mapa (world/) corrigidos no QG-023b: de perto conferir castelo de areia (torres em pe), balde e pazinha do Areal, regador da Horta (deitado), musgo do vaso gigante, limo do cano, manchas de umidade na parede, capacho da porta. Anotar qualquer placa/bloco restante (posicao + print).
+- [ ] FPS com 10+ criaturas por perto e a noite; nevoa/particulas (polen ~-37%, brilho da rachadura ~-75%) sem queda abaixo de 30 FPS; poeira ainda visivel no spawn e a rachadura ainda brilha.

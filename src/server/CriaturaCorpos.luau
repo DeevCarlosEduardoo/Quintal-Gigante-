@@ -16,6 +16,9 @@ local FORMAS = {
 		corpo(V3(1.8, 1.8, 2), CFrame.new(x, y + 2.7, z - 2.3), escuro, B)
 		for s = -1, 1, 2 do
 			corpo(V3(0.6, 0.7, 0.6), CFrame.new(x + s * 0.7, y + 3.1, z - 3.1), Color3.new(0.05, 0.05, 0.05), B) -- olho
+			corpo(V3(0.22, 0.22, 0.22), CFrame.new(x + s * 0.8, y + 3.3, z - 3.38), Color3.new(1, 1, 1), B) -- brilho do olho
+			corpo(V3(0.16, 0.16, 2.2), CFrame.new(x + s * 0.5, y + 1.6, z + 3.4) * CFrame.Angles(math.rad(-12), 0, 0), escuro, BLK, { k = "antena", pivo = V3(x + s * 0.5, y + 1.8, z + 2.6), fase = s + 2 }) -- cerco (apendice da traseira)
+			corpo(V3(0.18, 0.14, 3.6), CFrame.new(x + s * 0.55, y + 3.05, z + 1.2), rgb(150, 170, 74), BLK) -- asa dobrada sobre o dorso
 			corpo(V3(0.14, 4, 0.14), CFrame.new(x + s * 0.5, y + 4.6, z - 3.3) * CFrame.Angles(math.rad(-30), 0, math.rad(s * 22)), escuro, BLK, { k = "antena", pivo = V3(x + s * 0.5, y + 3, z - 3.1), fase = s })
 			local hip = V3(x + s * 0.8, y + 3.0, z + 1.2)
 			corpo(V3(0.45, 3.4, 0.55), CFrame.new(x + s * 1.35, y + 2.3, z + 1.5) * CFrame.Angles(0, 0, math.rad(s * 38)), escuro, BLK, { k = "perna", pivo = hip, amp = 0.7 }) -- coxa de salto
@@ -35,6 +38,7 @@ local FORMAS = {
 		corpo(V3(0.8, 0.8, 0.8), CFrame.new(x, y + 1.25, z - 4.0), rgb(230, 170, 170), B) -- focinho
 		for s = -1, 1, 2 do
 			corpo(V3(0.55, 0.65, 0.55), CFrame.new(x + s * 0.65, y + 1.9, z - 3.7), Color3.new(0.05, 0.05, 0.05), B)
+			corpo(V3(0.2, 0.2, 0.2), CFrame.new(x + s * 0.72, y + 2.1, z - 3.95), Color3.new(1, 1, 1), B) -- brilho do olho
 			corpo(V3(0.9, 1.1, 1.3), CFrame.new(x + s * 0.9, y + 2.9, z - 2.6), casca, B) -- orelha
 			for i = 0, 1 do
 				local pz = z - 0.6 + i * 3
@@ -184,6 +188,7 @@ local FORMAS = {
 		corpo(V3(1.7, 1.5, 1.5), CFrame.new(x, y + 1.6, z - 1.7), rgb(110, 176, 70), B)
 		for s = -1, 1, 2 do
 			corpo(V3(0.55, 0.55, 0.55), CFrame.new(x + s * 0.6, y + 1.9, z - 2.3), preto, B)
+			corpo(V3(0.2, 0.2, 0.2), CFrame.new(x + s * 0.68, y + 2.05, z - 2.55), Color3.new(1, 1, 1), B) -- brilho do olho
 			corpo(V3(0.3, 0.9, 0.3), CFrame.new(x + s * 0.8, y + 2.7, z + 1.8) * CFrame.Angles(math.rad(15), 0, math.rad(s * -10)), preto, BLK)
 			corpo(V3(0.1, 1.4, 0.1), CFrame.new(x + s * 0.4, y + 2.9, z - 2.0) * CFrame.Angles(math.rad(-30), 0, math.rad(s * -20)), preto, BLK, { k = "antena", pivo = V3(x + s * 0.3, y + 2.3, z - 1.9), fase = s })
 			for i = 0, 2 do
@@ -312,8 +317,22 @@ local function spawnAnt(x, z, def)
 		folha.Name = "Folha"
 		weld(folha)
 	end -- formas proprias vs corpo de formiga
+	-- QG-023: acabamento por especie (so propriedades; sem partes extras alem de 1 sombra)
+	local verniz = { joaninha = 0.18, vespa = 0.1, soldado = 0.1, barata = 0.12, tatu = 0.05 } -- carapaca lustrosa
+	local molhado = { sapo = 0.1, girino = 0.14, lagarta = 0.04 } -- pele umida
+	local rf = def.forma and (verniz[def.forma] or molhado[def.forma]) or 0.1
+	for _, q in ipairs(m:GetChildren()) do
+		if q:IsA("BasePart") and q.Transparency == 0 and q ~= root and q.Material == Enum.Material.SmoothPlastic and q.Name ~= "Estrela" then
+			local c = q.Color
+			if c.R + c.G + c.B > 0.12 and c.R + c.G + c.B < 2.7 then q.Reflectance = rf end -- olho preto/branco ficam foscos
+		end
+	end
 	local bbCf, bbSize = m:GetBoundingBox()
 	anim.topo = bbCf.Position.Y + bbSize.Y / 2 - root.Position.Y
+	-- sombra de contato (1 disco achatado preso a raiz): ancora a criatura no chao e ajuda a ler a silhueta
+	local sombra = part(m, Vector3.new(0.12, math.clamp(bbSize.X * 0.9, 3, 14), math.clamp(bbSize.Z * 0.8, 3, 14)), CFrame.new(bbCf.Position.X, y + 0.45, bbCf.Position.Z) * CFrame.Angles(0, 0, math.rad(90)), Color3.new(0.04, 0.05, 0.03), Enum.PartType.Cylinder)
+	sombra.Name = "Sombra"; sombra.Transparency = 0.62; sombra.CastShadow = false; sombra.Material = Enum.Material.SmoothPlastic
+	local ws = Instance.new("WeldConstraint"); ws.Part0 = root; ws.Part1 = sombra; ws.Parent = sombra
 	-- nome/barra so de perto
 	local bb = Instance.new("BillboardGui")
 	bb.Size = UDim2.fromOffset(92, 30); bb.MaxDistance = 38; bb.StudsOffset = Vector3.new(0, anim.topo + 1.6, 0); bb.AlwaysOnTop = true; bb.Parent = root

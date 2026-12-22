@@ -61,8 +61,8 @@ local function particulasLuz(root: Instance)
 		e.Texture = TEX_BRILHO
 		e.Shape = Enum.ParticleEmitterShape.Box
 		e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
-		e.Rate = v[3]
-		e.Lifetime = NumberRange.new(9, 15)
+		e.Rate = math.max(2, math.floor(v[3] * 0.7)) -- QG-023b: ~-30% (59/s -> 37/s), vida 8-12 s: ~370 vivas no total
+		e.Lifetime = NumberRange.new(8, 12)
 		e.Speed = NumberRange.new(0.3, 1.2)
 		e.SpreadAngle = Vector2.new(180, 180)
 		e.Acceleration = Vector3.new(0.5, 0.12, 0.2)
@@ -115,7 +115,7 @@ local function brilhoAgua(root: Instance)
 		e.Speed = NumberRange.new(7, 10)
 		e.SpreadAngle = Vector2.new(3, 3)
 		e.Lifetime = NumberRange.new(len / 14, len / 9)
-		e.Rate = math.clamp(len / 7, 4, 12)
+		e.Rate = math.clamp(len / 14, 2, 6) -- QG-023b: antes clamp(len/7, 4, 12) = ~600 vivas ao longo da rachadura
 		e.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.3), NumberSequenceKeypoint.new(1, 0.6) })
 		e.Transparency = NumberSequence.new({
 			NumberSequenceKeypoint.new(0, 1),

@@ -132,8 +132,8 @@ local function folhasCaindo(f: Instance, centro: Vector3)
 	e.Shape = Enum.ParticleEmitterShape.Box
 	e.ShapeStyle = Enum.ParticleEmitterShapeStyle.Volume
 	e.EmissionDirection = Enum.NormalId.Bottom
-	e.Rate = 2
-	e.Lifetime = NumberRange.new(14, 20)
+	e.Rate = 1.5 -- QG-023b: 2 -> 1.5 (5 emissores, ~130 vivas)
+	e.Lifetime = NumberRange.new(12, 17)
 	e.Speed = NumberRange.new(5, 9)
 	e.SpreadAngle = Vector2.new(30, 30)
 	e.Acceleration = Vector3.new(1.5, 0, 0.8)

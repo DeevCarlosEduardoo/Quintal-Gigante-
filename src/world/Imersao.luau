@@ -8,7 +8,7 @@ local M = {}
 local Mat = Enum.Material
 local rgb = Color3.fromRGB
 
-local ORC = { trilha = 920, sombra = 30, luz = 14, folhas = 110 } -- partes (trilha) / contagem (demais)
+local ORC = { trilha = 920, sombra = 22, luz = 10, folhas = 110 } -- QG-023b: sombra 30->22, luz 14->10 -- partes (trilha) / contagem (demais)
 local VERDES = {
 	{ rgb(46, 90, 36), rgb(96, 150, 56) },
 	{ rgb(56, 104, 40), rgb(128, 170, 70) },

@@ -29,7 +29,9 @@ local function areal(root)
 	for _, t in { { 236, 92, 34 }, { 218, 78, 22 }, { 254, 80, 24 }, { 236, 112, 20 } } do
 		local tx = t[1] + dx
 		local y = Kit.chao(tx, t[2])
-		Kit.new(f, Vector3.new(t[3], t[3] * 1.5, t[3]), CFrame.new(tx, y + t[3] * 0.65, t[2]), areia, Mat.Sand, { name = "CasteloAreia", shape = Enum.PartType.Cylinder, shadow = true })
+		-- QG-023b: torre em pe (antes o cilindro ficava deitado/oval): balde virado, base mais larga
+		Kit.disco(f, Vector3.new(tx, y + t[3] * 0.7, t[2]), t[3], t[3] * 1.5, areia, Mat.Sand, { name = "CasteloAreia", shadow = true })
+		Kit.disco(f, Vector3.new(tx, y + t[3] * 0.18, t[2]), t[3] * 1.3, t[3] * 0.36, areia:Lerp(rgb(190, 160, 105), 0.35), Mat.Sand, { name = "BaseCastelo" })
 		Kit.bola(f, Vector3.new(tx, y + t[3] * 1.45, t[2]), t[3] * 0.72, areia, Mat.Sand, { name = "TopoCastelo" })
 	end
 	-- formigueiro com buraco
@@ -38,9 +40,19 @@ local function areal(root)
 	Kit.bola(f, Vector3.new(258 + dx, y + 14, 118), 17, rgb(60, 42, 28), Mat.Ground, { name = "BuracoFormigueiro" })
 	-- balde tombado e pazinha
 	local yb = Kit.chao(255 + dx, 0)
-	Kit.new(f, Vector3.new(34, 38, 38), CFrame.new(255 + dx, yb + 17, 0) * CFrame.Angles(0, math.rad(-35), math.rad(90)), rgb(230, 80, 70), Mat.SmoothPlastic, { name = "Balde", shape = Enum.PartType.Cylinder, shadow = true })
-	Kit.new(f, Vector3.new(3, 30, 3), CFrame.new(228 + dx, Kit.chao(228 + dx, 24) + 4, 24) * CFrame.Angles(math.rad(70), 0, math.rad(20)), rgb(70, 170, 220), Mat.SmoothPlastic, { name = "CaboPazinha", shape = Enum.PartType.Cylinder })
-	Kit.new(f, Vector3.new(14, 2.5, 18), CFrame.new(220 + dx, Kit.chao(220 + dx, 36) + 2, 36) * CFrame.Angles(0, math.rad(20), 0), rgb(70, 170, 220), Mat.SmoothPlastic, { name = "Pazinha" })
+	-- QG-023b: balde de verdade deitado (eixo horizontal, boca escura, aro e alca) e pazinha com concha e cabo
+	local balde = CFrame.new(255 + dx, yb + 19, 0) * CFrame.Angles(0, math.rad(-35), 0)
+	local vermelho = rgb(230, 80, 70)
+	Kit.new(f, Vector3.new(34, 38, 38), balde, vermelho, Mat.SmoothPlastic, { name = "Balde", shape = Enum.PartType.Cylinder, shadow = true })
+	Kit.new(f, Vector3.new(3, 42, 42), balde * CFrame.new(17, 0, 0), rgb(196, 62, 54), Mat.SmoothPlastic, { name = "AroBalde", shape = Enum.PartType.Cylinder })
+	Kit.new(f, Vector3.new(0.5, 34, 34), balde * CFrame.new(18.7, 0, 0), rgb(40, 22, 20), Mat.SmoothPlastic, { name = "BocaBalde", shape = Enum.PartType.Cylinder, collide = false })
+	Kit.cilindro(f, (balde * CFrame.new(-6, 20, -14)).Position, (balde * CFrame.new(-6, 34, 0)).Position, 2.4, rgb(110, 110, 120), Mat.Metal, { name = "AlcaBalde", collide = false })
+	Kit.cilindro(f, (balde * CFrame.new(-6, 34, 0)).Position, (balde * CFrame.new(-6, 20, 14)).Position, 2.4, rgb(110, 110, 120), Mat.Metal, { name = "AlcaBalde", collide = false })
+	local pz = Vector3.new(222 + dx, Kit.chao(222 + dx, 30), 30)
+	local pf = CFrame.lookAt(pz + Vector3.new(0, 3, 0), pz + Vector3.new(-8, 4, 40), Vector3.yAxis)
+	local azul = rgb(70, 170, 220)
+	Kit.faixa(f, pf, { { 6, 9 }, { 8, 15 }, { 6, 13 } }, 7, math.rad(4), 1.2, { azul, azul, rgb(56, 146, 196) }, Mat.SmoothPlastic, { name = "ConchaPazinha", shadow = true })
+	Kit.cilindro(f, pz + Vector3.new(0, 4, 0), pz + Vector3.new(8, 13, -26), 2.6, rgb(206, 60, 48), Mat.SmoothPlastic, { name = "CaboPazinha" })
 end
 
 local function churrasqueira(root)
@@ -77,7 +89,7 @@ local function churrasqueira(root)
 	p.Size = NumberSequence.new({ NumberSequenceKeypoint.new(0, 6), NumberSequenceKeypoint.new(1, 22) })
 	p.Transparency = NumberSequence.new({ NumberSequenceKeypoint.new(0, 0.45), NumberSequenceKeypoint.new(1, 1) })
 	p.Lifetime = NumberRange.new(2.5, 4)
-	p.Rate = 7
+	p.Rate = 5 -- QG-023b: 7 -> 5
 	p.Speed = NumberRange.new(7, 11)
 	p.SpreadAngle = Vector2.new(14, 14)
 	p.Parent = fumaca
@@ -166,9 +178,11 @@ local function horta(root)
 	-- regador tombado (QG-007: -298 -> -470, acompanha a Horta)
 	local rx, rz = -470, -205
 	local y = Kit.chao(rx, rz)
-	Kit.new(f, Vector3.new(30, 34, 34), CFrame.new(rx, y + 15, rz) * CFrame.Angles(0, math.rad(30), math.rad(90)), rgb(80, 160, 90), Mat.Metal, { name = "Regador", shape = Enum.PartType.Cylinder, shadow = true })
-	Kit.cilindro(f, Vector3.new(rx - 14, y + 10, rz + 13), Vector3.new(rx - 32, y + 22, rz + 27), 6, rgb(70, 140, 80), Mat.Metal, { name = "BicoRegador" })
-	Kit.bola(f, Vector3.new(rx - 34, y + 23, rz + 29), 13, rgb(90, 170, 100), Mat.Metal, { name = "ChuveiroRegador" })
+	-- QG-023b: deitado de verdade (eixo horizontal; antes ficava em pe) com boca de lata e alca
+	Kit.new(f, Vector3.new(30, 34, 34), CFrame.new(rx, y + 17, rz) * CFrame.Angles(0, math.rad(30), 0), rgb(80, 160, 90), Mat.Metal, { name = "Regador", shape = Enum.PartType.Cylinder, shadow = true })
+	Kit.cilindro(f, Vector3.new(rx - 14, y + 14, rz + 13), Vector3.new(rx - 32, y + 26, rz + 27), 6, rgb(70, 140, 80), Mat.Metal, { name = "BicoRegador" })
+	Kit.cilindro(f, Vector3.new(rx + 4, y + 32, rz - 3), Vector3.new(rx + 26, y + 40, rz - 14), 4, rgb(60, 124, 72), Mat.Metal, { name = "AlcaRegador", collide = false })
+	Kit.bola(f, Vector3.new(rx - 34, y + 27, rz + 29), 13, rgb(90, 170, 100), Mat.Metal, { name = "ChuveiroRegador" })
 end
 
 local function poca(root)
@@ -280,7 +294,9 @@ local function vasoGigante(root)
 	-- prato embaixo com agua parada (le como quintal de verdade)
 	Kit.disco(f, Vector3.new(V.X, y + 1.5, V.Z), 136, 4, terracota2, Mat.Slate, { name = "PratoVaso" })
 	-- limo e lascas na base
-	Kit.new(f, Vector3.new(30, 18, 2), CFrame.new(V.X + 40, y + 12, V.Z + 32) * CFrame.Angles(0, math.rad(-50), 0), rgb(84, 110, 60), Mat.Slate, { name = "Limo", collide = false })
+	for i, m in { { 40, 32, 22 }, { 52, 22, 14 }, { 30, 42, 12 } } do -- QG-023b: manchas de musgo arredondadas (era uma placa fina em pe)
+		Kit.elipse(f, Vector3.new(m[3], m[3] * 0.55, m[3] * 0.8), CFrame.new(V.X + m[1], y + m[3] * 0.18, V.Z + m[2]) * CFrame.Angles(0, i, 0), i == 2 and rgb(96, 124, 66) or rgb(84, 110, 60), Mat.Grass, { name = "Musgo" })
+	end
 	Plantas.folhaLarga(f, Vector3.new(V.X, y + 105, V.Z), 3.4, Random.new(3030))
 end
 

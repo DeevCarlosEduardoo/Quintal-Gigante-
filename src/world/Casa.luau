@@ -19,7 +19,10 @@ local function varanda(root: Instance)
 	Kit.new(f, Vector3.new(LARG, 1.4, prof - 2), CFrame.new(0, TOPO + 0.7, cz - 1), rgb(158, 66, 50), Mat.CeramicTiles, { name = "PisoVermelhao" })
 	Kit.new(f, Vector3.new(LARG, 3, 4), CFrame.new(0, TOPO - 0.5, FRENTE + 1), rgb(176, 170, 160), Mat.Concrete, { name = "Pingadeira", shadow = true })
 	-- encardido da base (terra respingada)
-	Kit.new(f, Vector3.new(LARG, 9, 1), CFrame.new(0, 4.5, FRENTE + 0.4), rgb(128, 104, 82), Mat.Concrete, { name = "Encardido", collide = false })
+	local rngE = Random.new(616) -- QG-023b: terra respingada em manchas (antes faixa reta de 700+ studs)
+	for i = 1, 14 do
+		Kit.elipse(f, Vector3.new(rngE:NextNumber(40, 90), rngE:NextNumber(7, 14), 1.2), CFrame.new(-LARG / 2 + (i - 0.5) * LARG / 14 + rngE:NextNumber(-12, 12), rngE:NextNumber(3, 6), FRENTE + 0.5), rgb(128, 104, 82):Lerp(rgb(96, 78, 60), rngE:NextNumber(0, 0.5)), Mat.Concrete, { name = "Encardido" })
+	end
 	-- degrau
 	Kit.new(f, Vector3.new(320, 25, 40), CFrame.new(-180, 12.5, FRENTE + 20), rgb(186, 180, 168), Mat.Concrete, { name = "Degrau", shadow = true })
 	Kit.new(f, Vector3.new(320, 1.2, 40), CFrame.new(-180, 25.6, FRENTE + 20), rgb(150, 62, 48), Mat.CeramicTiles, { name = "PisoDegrau" })
@@ -35,7 +38,12 @@ local function parede(root: Instance)
 	Kit.new(f, Vector3.new(LARG + 300, 800, 20), CFrame.new(0, 400, FUNDO - 10), rgb(232, 218, 186), Mat.Plaster, { name = "Parede", shadow = true })
 	Kit.new(f, Vector3.new(LARG, 22, 4), CFrame.new(0, TOPO + 11, FUNDO + 2), rgb(116, 92, 72), Mat.Wood, { name = "Rodape" })
 	-- faixa de umidade na base da parede
-	Kit.new(f, Vector3.new(LARG, 40, 1), CFrame.new(0, TOPO + 42, FUNDO + 0.6), rgb(206, 192, 160), Mat.Plaster, { name = "Umidade", collide = false })
+	-- QG-023b: manchas de umidade irregulares (antes uma faixa retangular de 700+ studs)
+	local rngU = Random.new(515)
+	for i = 1, 12 do
+		local w = rngU:NextNumber(50, 110)
+		Kit.elipse(f, Vector3.new(w, rngU:NextNumber(24, 44), 1), CFrame.new(-LARG / 2 + (i - 0.5) * LARG / 12 + rngU:NextNumber(-20, 20), TOPO + rngU:NextNumber(30, 46), FUNDO + 0.6), rgb(206, 192, 160):Lerp(rgb(170, 154, 124), rngU:NextNumber(0, 0.5)), Mat.Plaster, { name = "Umidade" })
+	end
 	-- porta de madeira com batente e soleira
 	local px = -110
 	Kit.new(f, Vector3.new(170, 470, 4), CFrame.new(px, TOPO + 235, FUNDO + 2), rgb(112, 74, 48), Mat.WoodPlanks, { name = "Porta" })
@@ -44,7 +52,13 @@ local function parede(root: Instance)
 	Kit.new(f, Vector3.new(190, 5, 26), CFrame.new(px, TOPO + 2.5, FUNDO + 13), rgb(120, 116, 110), Mat.Granite, { name = "Soleira" })
 	Kit.new(f, Vector3.new(14, 14, 10), CFrame.new(px + 66, TOPO + 220, FUNDO + 6), rgb(196, 170, 90), Mat.Metal, { name = "Macaneta", reflectance = 0.2 })
 	-- tapete
-	Kit.new(f, Vector3.new(150, 1.2, 70), CFrame.new(px, TOPO + 2, FUNDO + 70) * CFrame.Angles(0, math.rad(4), 0), rgb(120, 96, 70), Mat.Fabric, { name = "Tapete" })
+	-- QG-023b: capacho com borda de franja (antes bloco liso)
+	local capacho = CFrame.new(px, TOPO + 2, FUNDO + 70) * CFrame.Angles(0, math.rad(4), 0)
+	Kit.new(f, Vector3.new(150, 1.2, 70), capacho, rgb(120, 96, 70), Mat.Fabric, { name = "Capacho" })
+	Kit.new(f, Vector3.new(128, 1.4, 48), capacho * CFrame.new(0, 0.1, 0), rgb(96, 72, 50), Mat.Fabric, { name = "MiolioCapacho", collide = false })
+	for i = -6, 6 do
+		Kit.new(f, Vector3.new(2.2, 0.8, 9), capacho * CFrame.new(i * 11.5, 0.2, 39), rgb(150, 124, 92), Mat.Fabric, { name = "FranjaCapacho", collide = false })
+	end
 end
 
 local function cano(root: Instance)
@@ -55,7 +69,9 @@ local function cano(root: Instance)
 	-- fio d'agua caindo na rachadura
 	Kit.cilindro(f, Vector3.new(x, 7, FRENTE + 13), Vector3.new(x + 0.5, -5, FRENTE + 15), 2.4, rgb(170, 210, 225), Mat.Glass, { name = "FioAgua", collide = false, transparency = 0.35 })
 	-- limo verde embaixo do cano
-	Kit.new(f, Vector3.new(16, 10, 1), CFrame.new(x, 4, FRENTE + 0.5), rgb(70, 96, 50), Mat.Concrete, { name = "Limo", collide = false })
+	for i, m in { { 0, 4, 12 }, { -7, 2.5, 8 }, { 6, 3, 7 } } do -- QG-023b: limo em manchas arredondadas (era uma placa em pe)
+		Kit.elipse(f, Vector3.new(m[3], m[3] * 0.7, 1.6), CFrame.new(x + m[1], m[2], FRENTE + 0.6), i == 2 and rgb(86, 114, 56) or rgb(70, 96, 50), Mat.Grass, { name = "Limo" })
+	end
 end
 
 local function vasos(root: Instance, plantas)
