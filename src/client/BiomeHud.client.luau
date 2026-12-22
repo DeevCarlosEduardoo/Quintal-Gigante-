@@ -8,16 +8,12 @@ gui.Name = "BiomeHud"
 gui.ResetOnSpawn = false
 gui.Parent = player:WaitForChild("PlayerGui")
 
-local BIOMES = {
-	{ name = "Grama Alta", sub = "Formigas operarias e joaninhas", x = 0, z = 0, r = 150, color = Color3.fromRGB(90, 170, 60) },
-	{ name = "Varanda da Dona Cida", sub = "Territorio da lagartixa", x = 0, z = -230, r = 110, color = Color3.fromRGB(210, 120, 80) },
-	{ name = "Horta Florida", sub = "Lagartas e o louva-a-deus", x = -230, z = -150, r = 120, color = Color3.fromRGB(235, 130, 180) },
-	{ name = "Pantanal da Poca", sub = "Sapo cururu e baratas-d'agua", x = -220, z = 150, r = 140, color = Color3.fromRGB(70, 160, 190) },
-	{ name = "Areal do Parque", sub = "Formigas soldado. Cuidado.", x = 240, z = 60, r = 130, color = Color3.fromRGB(235, 205, 130) },
-	{ name = "Brasa da Churrasqueira", sub = "Vespas e calor de brasa", x = 210, z = 260, r = 120, color = Color3.fromRGB(230, 90, 50) },
-	{ name = "Raiz da Mangueira", sub = "Sombra fresca e segredos", x = -90, z = -40, r = 90, color = Color3.fromRGB(60, 120, 55) },
-	{ name = "Calcada Quente", sub = "Vidro, metal e sol forte", x = 40, z = 300, r = 110, color = Color3.fromRGB(180, 180, 185) },
-}
+-- QG-024: posicoes vem de shared/data/Biomas (antes eram as do mapa antigo: banner e minimapa apontavam errado)
+local Biomas = require(game:GetService("ReplicatedStorage"):WaitForChild("Shared"):WaitForChild("Data"):WaitForChild("Biomas"))
+local LARGURA, FUNDO = Biomas.LIMITE_X * 2, Biomas.LIMITE_Z_SUL - Biomas.LIMITE_Z_NORTE
+local function noMapa(x: number, z: number): (number, number)
+	return (x + Biomas.LIMITE_X) / LARGURA, (z - Biomas.LIMITE_Z_NORTE) / FUNDO
+end
 
 local function label(parent, text, size, pos, fontSize, color, bold)
 	local l = Instance.new("TextLabel")
@@ -49,7 +45,7 @@ local bannerUntil = 0
 local map = Instance.new("Frame")
 map.AnchorPoint = Vector2.new(1, 0)
 map.Position = UDim2.new(1, -16, 0, 54)
-map.Size = UDim2.fromOffset(210, 210)
+map.Size = UDim2.fromOffset(168, 168) -- QG-024: nao cobre o botao de tarefas (y=236)
 map.BackgroundColor3 = Color3.fromRGB(86, 138, 62)
 map.ClipsDescendants = true
 map.Parent = gui
@@ -70,29 +66,29 @@ local function rotulo(txt, px, py)
 	local l = label(map, txt, UDim2.fromOffset(90, 14), UDim2.new(px, -45, py, -7), 10, Color3.new(1, 1, 1), true)
 	l.TextStrokeTransparency = 0.35
 end
--- caminhos de terra
-forma(0.05, 0.92, 0.5, 0.52, Color3.fromRGB(150, 118, 78))
-forma(0.92, 0.05, 0.5, 0.55, Color3.fromRGB(150, 118, 78))
--- casa/varanda ao norte
-forma(0.72, 0.16, 0.5, 0.09, Color3.fromRGB(238, 220, 190))
-forma(0.76, 0.05, 0.5, 0.025, Color3.fromRGB(170, 70, 45))
-rotulo("CASA", 0.5, 0.14)
--- horta noroeste, poca sudoeste, areal leste, churrasqueira sudeste, calcada sul
-forma(0.3, 0.22, 0.2, 0.3, Color3.fromRGB(120, 175, 80))
-rotulo("HORTA", 0.2, 0.3)
-forma(0.34, 0.3, 0.2, 0.72, Color3.fromRGB(70, 160, 205), true)
-rotulo("POCA", 0.2, 0.72)
-forma(0.32, 0.34, 0.82, 0.55, Color3.fromRGB(238, 210, 145))
-rotulo("AREAL", 0.82, 0.55)
-forma(0.28, 0.2, 0.8, 0.88, Color3.fromRGB(168, 82, 60))
-rotulo("BRASA", 0.79, 0.88)
-forma(0.34, 0.18, 0.52, 0.9, Color3.fromRGB(175, 175, 180))
-rotulo("CALCADA", 0.52, 0.9)
--- mangueira, chinelo e lata
-forma(0.2, 0.2, 0.16, 0.52, Color3.fromRGB(52, 112, 42), true)
-rotulo("MANGUEIRA", 0.16, 0.52)
-forma(0.09, 0.13, 0.5, 0.34, Color3.fromRGB(230, 90, 60), true, 20)
-forma(0.09, 0.09, 0.63, 0.55, Color3.fromRGB(210, 60, 55), true)
+-- trilhas, biomas e marcos desenhados a partir de shared/data/Biomas
+for _, trilha in Biomas.caminhos do
+	for i = 1, #trilha - 1 do
+		local ax, ay = noMapa(trilha[i].X, trilha[i].Y)
+		local bx, by = noMapa(trilha[i + 1].X, trilha[i + 1].Y)
+		local dx, dy = bx - ax, by - ay
+		forma(math.sqrt(dx * dx + dy * dy), 0.025, (ax + bx) / 2, (ay + by) / 2, Color3.fromRGB(150, 118, 78), false, math.deg(math.atan2(dy, dx)))
+	end
+end
+local ROTULOS = { Varanda = "CASA", Horta = "HORTA", Pantanal = "POCA", Raiz = "RAIZ", Areal = "AREAL", Churrasqueira = "BRASA", Calcada = "CALCADA" }
+for _, b in Biomas.lista do
+	local nome = ROTULOS[b.id]
+	if nome then
+		local px, py = noMapa(b.x, b.z)
+		forma(b.r * 1.6 / LARGURA, b.r * 1.6 / FUNDO, px, py, b.cor, true)
+		rotulo(nome, px, math.max(py, 0.14))
+	end
+end
+for _, id in { "CHINELO", "LATA" } do
+	local m = Biomas.marcos[id]
+	local px, py = noMapa(m.x, m.z)
+	forma(0.06, 0.06, px, py, m.cor, true)
+end
 label(map, "QUINTAL  N ^", UDim2.new(1, 0, 0, 20), UDim2.fromOffset(0, 2), 13, Color3.new(1, 1, 1), true)
 local me = Instance.new("Frame")
 me.Size = UDim2.fromOffset(13, 13)
@@ -134,22 +130,17 @@ RunService.RenderStepped:Connect(function()
 	local root = char and char:FindFirstChild("HumanoidRootPart")
 	if not root then return end
 	local p = root.Position
-	me.Position = UDim2.new(0.5 + math.clamp(p.X / 700, -0.48, 0.48), 0, 0.55 + math.clamp(p.Z / 700, -0.48, 0.48), 0)
-	local best, bestD = nil, math.huge
-	for _, b in ipairs(BIOMES) do
-		local dx, dz = p.X - b.x, p.Z - b.z
-		local d = math.sqrt(dx * dx + dz * dz)
-		if d < b.r and d < bestD then best, bestD = b, d end
-	end
+	local mx, my = noMapa(p.X, p.Z)
+	me.Position = UDim2.fromScale(math.clamp(mx, 0.03, 0.97), math.clamp(my, 0.03, 0.97))
+	local best = Biomas.em(p.X, p.Z)
 	if best and best ~= current then
 		current = best
-		bName.Text = best.name
+		bName.Text = best.nome
 		bSub.Text = best.sub
 		banner.Position = UDim2.new(0.5, 0, 0, 18)
 		banner.BackgroundTransparency = 1
 		TweenService:Create(banner, TweenInfo.new(0.55, Enum.EasingStyle.Back, Enum.EasingDirection.Out), { Position = UDim2.new(0.5, 0, 0, 54), BackgroundTransparency = 0.15 }):Play()
-		bannerUntil = os.clock() + 4
-		player:SetAttribute("Biome", best.name)
+		bannerUntil = os.clock() + 4 -- o atributo Biome agora e do servidor (Quests)
 	end
 	if os.clock() > bannerUntil and banner.BackgroundTransparency < 1 then
 		TweenService:Create(banner, TweenInfo.new(0.5), { BackgroundTransparency = 1 }):Play()

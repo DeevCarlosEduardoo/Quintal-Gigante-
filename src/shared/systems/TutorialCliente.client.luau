@@ -1,10 +1,9 @@
--- QG-015 onboarding e feedback (PC): dicas curtas dos primeiros minutos, aviso de missao cumprida / item novo /
--- fome e sede baixas, folha de teclas (Y). So le atributos do jogador; nao envia nada ao servidor.
+-- QG-015 onboarding e feedback (PC): dicas curtas dos primeiros minutos, aviso de item novo / nivel / fome e sede
+-- baixas, som de dano, folha de teclas (Y). QG-024: missao cumprida e avisada so pelo CombatHud. Nao envia nada.
 -- Fica em shared/systems e Tutorial.server copia para o PlayerGui. Nada salvo: dicas valem so ate o passo 8.
 local Players = game:GetService("Players")
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local UserInputService = game:GetService("UserInputService")
-local SoundService = game:GetService("SoundService")
 
 local player = Players.LocalPlayer
 local Audio = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"):WaitForChild("Audio"))
@@ -35,17 +34,11 @@ local function caixa(tam: UDim2, pos: UDim2, ancora: Vector2, tamTexto: number):
 end
 
 local function som(nome: string)
-	local def = Audio.eventos and Audio.eventos[nome]
-	if not def or def.id == "" then return end
-	local s = Instance.new("Sound")
-	s.SoundId, s.Volume = def.id, def.volume or 0.5
-	s.Parent = SoundService
-	s.Ended:Once(function() s:Destroy() end)
-	s:Play()
+	Audio.tocar(nome, gui)
 end
 
 -- ===== aviso curto (centro, abaixo do topo) =====
-local aviso = caixa(UDim2.fromOffset(520, 38), UDim2.new(0.5, 0, 0, 150), Vector2.new(0.5, 0), 16)
+local aviso = caixa(UDim2.fromOffset(520, 38), UDim2.new(0.5, 0, 0, 198), Vector2.new(0.5, 0), 16)
 local avisoId = 0
 local function avisa(texto: string, cor: Color3?, dur: number?)
 	avisoId += 1
@@ -57,7 +50,7 @@ end
 -- ===== dica de onboarding (fixa ate cumprir o passo) =====
 local dica = caixa(UDim2.fromOffset(560, 64), UDim2.new(0.5, 0, 1, -120), Vector2.new(0.5, 1), 15)
 local DICAS = {
-	[1] = "Mova com WASD, pule com ESPACO, gire a camera com o mouse.\nChegue perto de uma Pedrinha brilhando e aperte E para pegar.",
+	[1] = "WASD move, ESPACO pula. Siga a seta dourada ate a Pedrinha e segure E.\nO cartao de MISSAO mostra o que falta e onde ir.",
 	[2] = "Gravetos tambem estao no chao perto da tampinha. Segure E perto deles.\nB abre a Mochila e mostra o que voce juntou.",
 	[3] = "Aperte C para abrir o CRAFT e fabricar. Custos aparecem em verde (tem) ou vermelho (falta).",
 	[4] = "Com o machado na mao, aproxime-se da grama alta e aperte E para cortar.\nLembre: F ataca, Q esquiva, E apara um golpe.",
@@ -73,6 +66,8 @@ local function atualizaDica()
 	if txt then
 		dicaStep = step
 		dica.Text, dica.Visible = txt, true
+		-- QG-024: some sozinha; o cartao de missao continua dizendo o que fazer
+		task.delay(18, function() if dicaStep == step then dica.Visible = false end end)
 	else
 		dicaStep = 0
 		dica.Visible = false
@@ -95,7 +90,6 @@ UserInputService.InputBegan:Connect(function(input, processed)
 end)
 
 -- ===== eventos de feedback =====
-local ultimoNivel = nil
 local avisoSede, avisoFome = false, false
 local inicio = os.clock()
 local prontoEm = nil
@@ -108,30 +102,35 @@ local function emCarga(): boolean
 	end
 	return agora - inicio < 30
 end
-local ultimoPasso = player:GetAttribute("QuestStep") or 1
+task.spawn(function()
+	ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Feedback").OnClientEvent:Connect(function(tipo, n)
+		if tipo ~= "nivel" then return end
+		avisa("Subiu para o nivel " .. n .. "!", DOURADO, 3)
+		som("SubiuNivel")
+	end)
+end)
+-- som de dano: qualquer queda de vida (mordida, chefe, espinho, sede, falta de ar)
+local function ligaDano(char: Model)
+	local hum = char:WaitForChild("Humanoid", 10) :: Humanoid?
+	if not hum then return end
+	local vida = hum.Health
+	hum.HealthChanged:Connect(function(v)
+		if v < vida - 0.5 then som("Dano") end
+		vida = v
+	end)
+end
+player.CharacterAdded:Connect(ligaDano)
+if player.Character then task.spawn(ligaDano, player.Character) end
+
 player.AttributeChanged:Connect(function(nome)
 	local carregando = emCarga()
 	if nome == "QuestStep" then
-		local step = player:GetAttribute("QuestStep") or 1
-		local avancou = step == ultimoPasso + 1 -- restauracao do save pula varios passos: sem toast
-		ultimoPasso = step
-		if step > 1 and avancou and step ~= dicaStep and not carregando then
-			avisa("Missao cumprida!  +25 XP", VERDE, 2.5)
-			som("MissaoCumprida")
-		end
 		atualizaDica()
 	elseif carregando then
 		return
 	elseif string.sub(nome, 1, 4) == "Has_" and player:GetAttribute(nome) then
 		avisa("Novo item: " .. string.sub(nome, 5):gsub("_", " "), DOURADO, 2.5)
 		som("Fabricou")
-	elseif nome == "Level" or nome == "Nivel" then
-		local n = player:GetAttribute(nome)
-		if ultimoNivel and n and n > ultimoNivel then
-			avisa("Nivel " .. n .. "!", DOURADO, 3)
-			som("SubiuNivel")
-		end
-		ultimoNivel = n
 	elseif nome == "Thirst" then
 		local t = player:GetAttribute("Thirst") or 100
 		if t <= 30 and not avisoSede then
@@ -149,5 +148,4 @@ player.AttributeChanged:Connect(function(nome)
 	end
 end)
 
-ultimoNivel = player:GetAttribute("Level") or player:GetAttribute("Nivel")
 task.defer(atualizaDica)

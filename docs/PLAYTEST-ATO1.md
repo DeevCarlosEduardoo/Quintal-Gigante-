@@ -12,7 +12,7 @@ Y folha Â· B mochila Â· C craft Â· K construir (R gira, X cancela) Â· M 
 - [ ] **E**: perto de um pegavel, E pega. Em combate E apara. Sintoma: parry nao dispara com um prompt na tela (prompt "come" o E). Reportar onde.
 
 ## Cap. 1 â€” passos 1-20 (pedra, graveto, machado, lanca, armadura, formiga, lata, mesa, fogueira, chinelo)
-- [ ] Dicas fixas nos passos 1-8; "Missao cumprida +25 XP" a cada passo.
+- [ ] Dicas nos passos 1-8 (somem em 18 s); um unico "MISSAO COMPLETA +25 XP" a cada passo.
 - [ ] Craft (C) mostra as 6 receitas basicas e custos verde/vermelho.
 - [ ] Fome/sede: aviso em <=30; sede dura ~11 min.
 
@@ -28,7 +28,7 @@ Y folha Â· B mochila Â· C craft Â· K construir (R gira, X cancela) Â· M 
 - [ ] Hotbar mostra Arco/Escudo/Foice (teclas 7/8/9 equipam) e Mascara/Traje (QG-021)?
 
 ## Cap. 4 â€” passos 36-45 (alga, mascara, mergulho, girino/barata, perola, traje, Toca, Rei Sapo, Engrenagem)
-- [ ] Passo 35 manda ao Pantanal; seta a partir do 36 aponta Poca, Toca, Arena.
+- [ ] Passo 35 manda ao Pantanal; do 36 em diante a seta aponta o material/bicho que falta, depois Toca e Arena.
 - [ ] Barra de AR so aparece submerso; "POUCO AR" a 30%; sem ar = 6 dano/s. Mascara 35 s, Traje 55 s.
 - [ ] Lodo toxico fere sem Armadura do Louva. Girino rouba ar. Barata-d'agua fica na superficie.
 - [ ] Toca Submersa: Bau do Fundo 1x, bolhas enchem o ar, Engrenagem so apos o Rei Sapo.
@@ -51,7 +51,17 @@ Y folha Â· B mochila Â· C craft Â· K construir (R gira, X cancela) Â· M 
 4. ~~Hotbar/CraftHud desatualizados~~ RESOLVIDO QG-020/021: MISSAO n/45; Hotbar ganhou Arco(7)/Escudo(8)/Foice(9) e slot Mascara/Traje (so visual); teclas 1/2 intactas. Mochila (B) lista Pedra Dura, Caule, Carapaca, Lamina, Perola, Flecha, Carne + dica [K]. Nao validado no Studio.
 5. ~~Rajada de UpdateAsync~~ MITIGADO QG-022: SaveService com debounce (1 por 10 s); saida/BindToClose gravam na hora. Revalidar sair/entrar em servidor real.
 6. Circulos das pocas (Capitulo4.POCAS) copiados de world/Kit; se o mapa mudar, atualizar.
-7. Sons de evento com id vazio = silencio.
+7. Sons de evento usam so assets embutidos (QG-024); sons ambientes seguem com id vazio = silencio.
+8. Se o GetAsync falhar, o save default pode sobrescrever o salvo na saida (SaveService.load). Corrigir antes de publicar.
+
+## QG-024 conferir (primeiros 10 minutos, fazer com save novo)
+- [ ] Cada passo 1-20 mostra "Falta:" e onde ir; a seta/coluna leva ao item ou bicho certo (inclusive com o alvo atras da camera) e nao fica presa em no ja coletado.
+- [ ] Passo 12 conclui em cima do chinelo; passos 15, 17 e 19 concluem ao entrar no bioma.
+- [ ] Cartao de missao nao cobre o botao Construir em 1280x720; minimapa nao cobre Tarefas (J); marcador e trilhas do minimapa batem com o mundo.
+- [ ] Sons: coleta, craft, missao, dano, parry, nivel (a cada 100 XP), fome/sede. Anotar som mudo (Output) ou irritante.
+- [ ] Coletas seguidas: um toast so, somando. Beber com sede cheia: sem "+0". Cortar fibra sem machado: avisa.
+- [ ] Fome/sede paradas nos 2 primeiros minutos; formiga operaria morde 10 (4 com armadura de folha).
+- [ ] Sair no passo ~10 e voltar (servidor real): mesmo passo e XP, sem aviso de missao/item.
 
 ## QG-022 conferir
 - [ ] Spawn: nos primeiros 5 min nenhum bicho ataca perto da tampinha (<100 studs); formiga vermelha so longe (~150,-120); operarias neutras.

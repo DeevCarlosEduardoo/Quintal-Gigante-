@@ -229,7 +229,11 @@ local function makeNode(def, x, z, y, inicial)
 	local busy = false
 	prompt.Triggered:Connect(function(player)
 		if busy then return end
-		if precisaMachado and not player:GetAttribute("Has_machado_pedra") then return end
+		if precisaMachado and not player:GetAttribute("Has_machado_pedra") then
+			local n = ReplicatedStorage.Remotes:FindFirstChild("Notify")
+			if n then n:FireClient(player, "Pickup", "Precisa do Machado de Pedra (C) para cortar", 0, 0, "") end
+			return
+		end
 		-- servidor valida a distancia (o prompt e do cliente)
 		local char = player.Character
 		local root = char and char:FindFirstChild("HumanoidRootPart")

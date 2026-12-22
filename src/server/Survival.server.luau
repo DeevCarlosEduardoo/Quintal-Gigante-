@@ -11,6 +11,7 @@ Players.PlayerAdded:Connect(function(player)
 		while player.Parent do
 			task.wait(10)
 			tick += 1
+			if tick <= 12 then continue end -- QG-024: 2 min sem gastar fome/sede para aprender o basico
 			local h = math.max(0, (player:GetAttribute("Hunger") or 100) - 1)
 			local t = math.max(0, (player:GetAttribute("Thirst") or 100) - (tick % 2 == 0 and 2 or 1))
 			player:SetAttribute("Hunger", h)

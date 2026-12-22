@@ -1073,7 +1073,7 @@ local function carregar(player: Player)
 		if not Dados.MARCOS[id] then c.marcos[id] = nil end
 	end
 	c.chefe = (num(c.chefe) and c.chefe >= 0) and math.floor(c.chefe) or 0
-	c.passo = (num(c.passo) and c.passo >= Dados.PASSO_INICIO) and math.floor(c.passo) or nil
+	c.passo = (num(c.passo) and c.passo >= 1) and math.floor(c.passo) or nil
 	if type(c.diaria) ~= "table" or type(c.diaria.itens) ~= "table" or #c.diaria.itens ~= #Dados.ORDEM_TIPOS or not num(c.diaria.dia) then
 		c.diaria = nil
 	else

@@ -207,7 +207,7 @@ end
 
 local function criaNo(chave: string, pos: Vector3)
 	local def = Tiers.RECURSOS[chave]
-	Util.ponto({
+	local modelo = Util.ponto({
 		pos = pos, pai = pasta, nome = def.nome, acao = chave == "perola_orvalho" and "Abrir" or "Cortar", objeto = def.nome .. " (Tier " .. def.tier .. ")",
 		dist = 13, hold = 1.0, respawn = def.respawn, altPrompt = 2.5,
 		visual = chave == "perola_orvalho" and visualConcha or visualAlga,
@@ -221,6 +221,7 @@ local function criaNo(chave: string, pos: Vector3)
 			return true
 		end,
 	})
+	modelo:SetAttribute("Item", def.item) -- QG-024: seta da missao
 end
 
 local function espalhaNos()
@@ -1064,9 +1065,8 @@ local function atualizaAlvo(player: Player)
 	local step = player:GetAttribute("QuestStep") or 1
 	local I = Dados.PASSO_INICIO
 	local pos, nome = nil, nil
-	if step == I - 1 or (step >= I and step <= I + 4) then
-		pos, nome = V3(P1[1], 0, P1[2]), "Pantanal da Poca"
-	elseif step == I + 6 or step == I + 8 then
+	-- QG-024: passos 35-40 usam a seta da missao (Guia), que aponta o material/bicho que falta
+	if step == I + 6 or step == I + 8 then
 		pos, nome = V3(tocaPos.X, 0, tocaPos.Z), "Toca Submersa"
 	elseif step == I + 7 then
 		pos, nome = V3(arenaPos.X, 0, arenaPos.Z), "Arena do Nenufar"

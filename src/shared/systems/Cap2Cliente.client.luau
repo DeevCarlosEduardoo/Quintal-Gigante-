@@ -121,8 +121,16 @@ player:GetAttributeChangedSignal("Cap2BossFase"):Connect(atualizaChefe)
 atualizaChefe()
 
 -- ===== setas na borda da tela: objetivo (dourada) e mochila (azul) =====
+-- QG-024: setas em gui propria sem inset: WorldToViewportPoint mede a tela inteira (antes saiam ~58 px abaixo)
+local guiSetas = Instance.new("ScreenGui")
+guiSetas.Name = "Cap2Setas"
+guiSetas.ResetOnSpawn = false
+guiSetas.IgnoreGuiInset = true
+guiSetas.DisplayOrder = 20
+guiSetas.Parent = player:WaitForChild("PlayerGui")
+
 local function criaSeta(cor: Color3): TextLabel
-	local l = rotulo(gui, "", 15, cor, Enum.TextXAlignment.Center)
+	local l = rotulo(guiSetas, "", 15, cor, Enum.TextXAlignment.Center)
 	l.AnchorPoint = Vector2.new(0.5, 0.5)
 	l.Size = UDim2.fromOffset(190, 40)
 	l.BackgroundColor3 = rgb(14, 18, 16)
@@ -148,7 +156,11 @@ local function posiciona(l: TextLabel, alvo: Vector3?, titulo: string)
 	local dx, dy = v.X - cx, v.Y - cy
 	local dentro = v.Z > 0 and math.abs(dx) < cx - 110 and math.abs(dy) < cy - 70
 	if not dentro then
-		if v.Z < 0 then dx, dy = -dx, -dy end
+		if v.Z < 0 then
+			-- atras da camera a projecao nao serve: usa o lado no espaco da camera e empurra para baixo
+			local rel = cam.CFrame:PointToObjectSpace(alvo)
+			dx, dy = rel.X, math.max(math.abs(rel.Z), 1)
+		end
 		local k = math.min((cx - 110) / math.max(math.abs(dx), 1), (cy - 70) / math.max(math.abs(dy), 1))
 		dx, dy = dx * k, dy * k
 	end
@@ -159,14 +171,31 @@ local function posiciona(l: TextLabel, alvo: Vector3?, titulo: string)
 	l.Visible = true
 end
 
+-- QG-024: coluna de luz local no alvo da missao (some de perto)
+local coluna = Instance.new("Part")
+coluna.Name = "ColunaMissao"
+coluna.Anchored, coluna.CanCollide, coluna.CanQuery, coluna.CanTouch, coluna.CastShadow = true, false, false, false, false
+coluna.Shape = Enum.PartType.Cylinder
+coluna.Size = Vector3.new(90, 1.4, 1.4)
+coluna.Color, coluna.Material, coluna.Transparency = DOURADO, Enum.Material.Neon, 0.65
+
 local acc = 0
 RunService.RenderStepped:Connect(function(dt)
 	acc += dt
 	if acc < 0.05 then return end -- QG-015: 20 atualizacoes/s das setas bastam
 	acc = 0
-	local alvo = player:GetAttribute("Cap2Alvo")
+	-- alvo da missao (GuiaAlvo, mais especifico) tem prioridade; senao o dos capitulos (Cap2Alvo)
+	local alvo, nomeAlvo = player:GetAttribute("GuiaAlvo"), player:GetAttribute("GuiaAlvoNome")
+	if typeof(alvo) ~= "Vector3" then alvo, nomeAlvo = player:GetAttribute("Cap2Alvo"), player:GetAttribute("Cap2AlvoNome") end
 	local mochila = player:GetAttribute("Cap2Mochila")
-	posiciona(setaObjetivo, typeof(alvo) == "Vector3" and alvo or nil, tostring(player:GetAttribute("Cap2AlvoNome") or "Objetivo"))
+	local raiz = player.Character and player.Character:FindFirstChild("HumanoidRootPart")
+	if typeof(alvo) == "Vector3" and raiz and (Vector3.new(alvo.X, raiz.Position.Y, alvo.Z) - raiz.Position).Magnitude > 18 then
+		coluna.CFrame = CFrame.new(alvo + Vector3.new(0, 49, 0)) * CFrame.Angles(0, 0, math.rad(90))
+		coluna.Parent = workspace
+	else
+		coluna.Parent = nil
+	end
+	posiciona(setaObjetivo, typeof(alvo) == "Vector3" and alvo or nil, tostring(nomeAlvo or "Objetivo"))
 	posiciona(setaMochila, typeof(mochila) == "Vector3" and mochila or nil, "Mochila")
 end)
 

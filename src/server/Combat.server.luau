@@ -41,7 +41,7 @@ local Cap4 = require(ReplicatedStorage.Shared.Data.Capitulo4) -- QG-018: poças 
 -- QG-010: variantes por dados. modo: hostil (caca), passivo (so foge se atacada), emboscada (parada, reage de
 -- perto), patrulha (circula um ponto e caca quem entra). voo = altura extra (vespa). vel = studs por tick (0.25s).
 local VARIANTES = {
-	operaria = { nome = "Formiga Operaria", hp = 45, dmg = 13, drop = "quitina", killKey = "Kills_formiga", modo = "neutro" },
+	operaria = { nome = "Formiga Operaria", hp = 45, dmg = 10, drop = "quitina", killKey = "Kills_formiga", modo = "neutro" },
 	lagarta = { nome = "Lagarta Verde", hp = 60, dmg = 10, drop = "petala", carne = 1, killKey = "Kills_lagarta", cor = Color3.fromRGB(90, 190, 80), modo = "hostil", alcance = 30, vel = 1.6, forma = "lagarta", ritmo = 7 },
 	sapo = { nome = "Sapo do Brejo", hp = 140, dmg = 22, drop = "alga", killKey = "Kills_sapo", cor = Color3.fromRGB(70, 140, 70), modo = "emboscada", alcance = 14, vel = 2.6, forma = "sapo", andar = "salto", ritmo = 7 },
 	vespa = { nome = "Vespa", hp = 80, dmg = 20, drop = "brasa", killKey = "Kills_vespa", cor = Color3.fromRGB(240, 190, 40), modo = "patrulha", alcance = 36, vel = 2.4, voo = 7, centro = Vector3.new(GRELHA.x, 0, GRELHA.z), raioPatrulha = 70, forma = "vespa" },
@@ -302,6 +302,7 @@ aplicaGolpe = function(player, root, best, tipo, dmg)
 	if best.hp <= 0 then
 		player:SetAttribute(best.killKey, (player:GetAttribute(best.killKey) or 0) + 1)
 		player:SetAttribute("Prog_caca", (player:GetAttribute("Prog_caca") or 0) + 1)
+		player:SetAttribute("XP", (player:GetAttribute("XP") or 0) + math.ceil(best.maxHp / 10)) -- QG-024: recompensa por presa
 		player:SetAttribute("Inv_" .. best.drop, (player:GetAttribute("Inv_" .. best.drop) or 0) + (best.def.dropQtd or 2))
 		player:SetAttribute("Inv_fibra", (player:GetAttribute("Inv_fibra") or 0) + 1)
 		local extra = best.def.dropExtra -- QG-018: chance de item raro (perola da barata-d'agua)

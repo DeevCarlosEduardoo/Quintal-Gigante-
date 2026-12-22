@@ -230,7 +230,7 @@ end
 
 local function criaNo(item: string, pos: Vector3)
 	local def = Tiers.RECURSOS[item]
-	Util.ponto({
+	local modelo = Util.ponto({
 		pos = pos, pai = pasta, nome = def.nome, acao = item == "pedra_dura" and "Quebrar" or "Cortar", objeto = def.nome .. " (Tier " .. def.tier .. ")",
 		dist = 14, hold = 1.1, respawn = def.respawn, altPrompt = 3,
 		visual = item == "pedra_dura" and visualPedraDura or visualCaule,
@@ -244,6 +244,7 @@ local function criaNo(item: string, pos: Vector3)
 			return true
 		end,
 	})
+	modelo:SetAttribute("Item", item) -- QG-024: seta da missao
 end
 
 local function espalhaNos()
