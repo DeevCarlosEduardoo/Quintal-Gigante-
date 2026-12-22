@@ -1,0 +1,40 @@
+{
+  "name": "QuintalGigante",
+  "tree": {
+    "$className": "DataModel",
+    "ServerScriptService": {
+      "$path": "src/server"
+    },
+    "StarterPlayer": {
+      "StarterPlayerScripts": {
+        "$path": "src/client"
+      }
+    },
+    "Workspace": {
+      "Quintal": {
+        "$path": "src/world"
+      }
+    },
+    "ReplicatedStorage": {
+      "Shared": {
+        "Systems": {
+          "$path": "src/shared/systems",
+          "$className": "Folder"
+        },
+        "Data": {
+          "$path": "src/shared/data",
+          "$className": "Folder"
+        },
+        "UI": {
+          "$path": "src/shared/ui",
+          "$className": "Folder"
+        },
+        "Contracts": {
+          "$path": "src/shared/contracts",
+          "$className": "Folder"
+        },
+        "$className": "Folder"
+      }
+    }
+  }
+}

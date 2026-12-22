@@ -1,0 +1,59 @@
+﻿# PLAYTEST â€” Ato 1 (capitulos 1-4) Â· QG-019
+
+Como jogar: abrir `logs\qg0xx-verify.rbxlx` no Studio (Play, ou Test com 2 jogadores para esquadrao). Abra o Output e anote qualquer linha `[Quintal] ... warn` (erro de sistema aparece ali: Combat IA, Mergulho, Capitulo2/3/4).
+Missao no servidor tem **45 passos** (nao 46). O HUD mostra MISSAO n/45 (QG-020, le QuestTotal).
+Como reportar: passo da missao (n), local/bioma, o que fez, o que esperava, o que viu, linha do Output.
+
+## Teclas (conferir folha Y)
+Y folha Â· B mochila Â· C craft Â· K construir (R gira, X cancela) Â· M caderno Â· T escanear Â· V assar / G cha / E calda (perto da fogueira) Â· H comer Â· J tarefas Â· P esquadrao Â· N flechas Â· F atacar Â· Q esquivar Â· E aparar/pegar/reviver Â· botao direito ou R escudo Â· 1/2 hotbar.
+- [ ] A folha Y cabe na tela e mostra tudo, sem texto cortado. Sintoma: linha sumida/cortada.
+- [ ] B abre so a mochila (nao a construcao). K abre so a construcao.
+- [ ] Construindo com Escudo/Arco na mao: R so gira a peca; clique so coloca (nao atira, nao levanta escudo).
+- [ ] **E**: perto de um pegavel, E pega. Em combate E apara. Sintoma: parry nao dispara com um prompt na tela (prompt "come" o E). Reportar onde.
+
+## Cap. 1 â€” passos 1-20 (pedra, graveto, machado, lanca, armadura, formiga, lata, mesa, fogueira, chinelo)
+- [ ] Dicas fixas nos passos 1-8; "Missao cumprida +25 XP" a cada passo.
+- [ ] Craft (C) mostra as 6 receitas basicas e custos verde/vermelho.
+- [ ] Fome/sede: aviso em <=30; sede dura ~11 min.
+
+## Cap. 2 â€” passos 21-25 (4 marcos + Telhadeira)
+- [ ] Seta dourada leva marco a marco, depois ao ninho (varanda). E registra o marco (+6 Conhecimento).
+- [ ] Telhadeira: telegrafo legivel (brilho + marca no chao), rabo solto (atordoada), recompensa 1x.
+- [ ] Morrer: mochila no local, respawn na cama/tampinha, recuperar com E.
+
+## Cap. 3 â€” passos 26-35 (martelo, Pedra Dura, arco, escudo, armadura, Espantalho, Lagartas, Louva)
+- [ ] Seta aponta: passo 31 Espantalho, 32 Canteiro, 33 arena do Louva (corrigido no QG-019; antes ficava 1 passo atrasada).
+- [ ] Arco: mouse1 atira, N fabrica 6 flechas. Escudo: bloqueio perfeito (anel dourado, 0.5 s).
+- [ ] Espinheiros ferem sem Armadura de Quitina. Louva: fases 100/65/30, troca de casca, Foice do Louva (T4).
+- [ ] Hotbar mostra Arco/Escudo/Foice (teclas 7/8/9 equipam) e Mascara/Traje (QG-021)?
+
+## Cap. 4 â€” passos 36-45 (alga, mascara, mergulho, girino/barata, perola, traje, Toca, Rei Sapo, Engrenagem)
+- [ ] Passo 35 manda ao Pantanal; seta a partir do 36 aponta Poca, Toca, Arena.
+- [ ] Barra de AR so aparece submerso; "POUCO AR" a 30%; sem ar = 6 dano/s. Mascara 35 s, Traje 55 s.
+- [ ] Lodo toxico fere sem Armadura do Louva. Girino rouba ar. Barata-d'agua fica na superficie.
+- [ ] Toca Submersa: Bau do Fundo 1x, bolhas enchem o ar, Engrenagem so apos o Rei Sapo.
+- [ ] Rei Sapo: Linguada, Salto (errar expoe a barriga), Chuva de Bolhas, Coaxo; fraco a corte.
+- [ ] Mochila (B) lista Pedra Dura, Perola, Alga, Flecha etc. e mostra a dica [K] (QG-021). Anotar texto cortado.
+
+## Sistemas
+- **Save (v2-v6)**: jogar ate o passo ~30, sair e entrar. Conferir: passo da missao, Has_* (arco, escudo, armaduras, mascara, traje), marcos, base, chefes ja derrotados, mochila de morte. Inv_* (pedras, flechas) NAO persistem (esperado).
+- [ ] Sem toast falso ("Missao cumprida", "Novo item") ao reentrar. Sem XP em dobro.
+- [ ] Autosave 90 s da base. Saves antigos entram sem erro no Output (migracao).
+- **Base**: K, fantasma verde/vermelho, cama respawn, bau, fogueira; raid a noite (>=0.6).
+- **Esquadrao (2 clientes)**: P convida/aceita; cair, segurar E 3.5 s revive com 25%; ver se o caido realmente fica caido (se morrer normal = risco conhecido).
+- **Criaturas**: corpos por especie, animacao a <130 studs, estrelas ao atordoar.
+- **Desempenho**: ver FPS (F9 / MicroProfiler) no spawn, no capim, na arena do Louva, na poca com 14 girinos. Sintoma: FPS < 30, "stutter" ao chegar perto de bichos, replicacao alta (Network em F9).
+
+## Riscos conhecidos
+1. Parse/execucao nunca rodados (sem stylua/luau): qualquer erro de script aparece no Output ao iniciar.
+2. `SetStateEnabled(Dead,false)` do caido nao verificado no Studio.
+3. ~~Prompt E vs parry E~~ RESOLVIDO QG-021: CombatHud dispara Parry mesmo com `processed` (so ignora digitando); servidor so cobra estamina com criatura viva a <40 studs. Revalidar no Studio: pegar/reviver seguem funcionando.
+4. ~~Hotbar/CraftHud desatualizados~~ RESOLVIDO QG-020/021: MISSAO n/45; Hotbar ganhou Arco(7)/Escudo(8)/Foice(9) e slot Mascara/Traje (so visual); teclas 1/2 intactas. Mochila (B) lista Pedra Dura, Caule, Carapaca, Lamina, Perola, Flecha, Carne + dica [K]. Nao validado no Studio.
+5. ~~Rajada de UpdateAsync~~ MITIGADO QG-022: SaveService com debounce (1 por 10 s); saida/BindToClose gravam na hora. Revalidar sair/entrar em servidor real.
+6. Circulos das pocas (Capitulo4.POCAS) copiados de world/Kit; se o mapa mudar, atualizar.
+7. Sons de evento com id vazio = silencio.
+
+## QG-022 conferir
+- [ ] Spawn: nos primeiros 5 min nenhum bicho ataca perto da tampinha (<100 studs); formiga vermelha so longe (~150,-120); operarias neutras.
+- [ ] HUD 1920x1080 e 1280x720: Construir [K], Caderno [M], Esquadrao [P] sem sobrepor painel de tier, missao, hotbar, minimapa; Tarefas (J) abre no centro.
+- [ ] FPS no spawn e a noite (28 pares de olhos); brilho dos recursos ainda visivel.
