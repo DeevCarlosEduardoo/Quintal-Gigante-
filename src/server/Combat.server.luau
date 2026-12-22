@@ -222,14 +222,21 @@ task.spawn(function()
 	end
 end)
 -- QG-012: arma na mao (Tool) define tipo e dano; sem Tool equipada cai no melhor que o jogador possui (como antes)
-local function armaDe(player)
+local Desgaste = require(game:GetService("ReplicatedStorage").Shared.Systems.Desgaste)
+local function armaBase(player)
 	local char = player.Character
 	local tool = char and char:FindFirstChildOfClass("Tool")
 	local a = tool and Desc.ARMAS[tool.Name]
-	if a and player:GetAttribute("Has_" .. a.id) then return a.tipo, a.dano end
-	if player:GetAttribute("Has_machado_pedra") then return "corte", 18 end
-	if player:GetAttribute("Has_lanca_fibra") then return "perfuracao", 12 end
-	return "impacto", 2
+	if a and player:GetAttribute("Has_" .. a.id) then return a.tipo, a.dano, a.id end
+	if player:GetAttribute("Has_machado_pedra") then return "corte", 18, "machado_pedra" end
+	if player:GetAttribute("Has_lanca_fibra") then return "perfuracao", 12, "lanca_fibra" end
+	return "impacto", 2, nil
+end
+-- QG-025: arma gasta causa metade do dano
+local function armaDe(player)
+	local tipo, dano, id = armaBase(player)
+	if Desgaste.gastoTotal(player, id) then dano *= 0.5 end
+	return tipo, dano, id
 end
 attackRemote.OnServerEvent:Connect(function(player)
 	if not gastarStamina(player, 22) then return end
@@ -248,13 +255,17 @@ attackRemote.OnServerEvent:Connect(function(player)
 	for _, nomeApi in { "ChefeAPI", "ChefeAPI3", "ChefeAPI4" } do
 		local chefeApi = game:GetService("ServerStorage"):FindFirstChild(nomeApi)
 		if chefeApi then
-			local tipoC, dmgC = armaDe(player)
-			if chefeApi:Invoke("golpe", player, tipoC, dmgC, best and bestD or nil) then return end
+			local tipoC, dmgC, idC = armaDe(player)
+			if chefeApi:Invoke("golpe", player, tipoC, dmgC, best and bestD or nil) then
+				Desgaste.usar(player, idC)
+				return
+			end
 		end
 	end
 	if not best then return end
-	local tipo, dmg = armaDe(player)
+	local tipo, dmg, id = armaDe(player)
 	aplicaGolpe(player, root, best, tipo, dmg)
+	Desgaste.usar(player, id)
 end)
 -- QG-017: dano em uma criatura (corpo a corpo e flecha usam o mesmo caminho)
 aplicaGolpe = function(player, root, best, tipo, dmg)

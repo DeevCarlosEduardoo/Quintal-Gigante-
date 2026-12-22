@@ -3,6 +3,7 @@
 -- Estado do escudo vive em atributos do jogador (EscudoUp = os.clock() de quando levantou), escritos so pelo servidor.
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Tiers = require(ReplicatedStorage.Shared.Data.Tiers)
+local Desgaste = require(ReplicatedStorage.Shared.Systems.Desgaste)
 
 local D = {}
 
@@ -28,9 +29,13 @@ function D.tierArmadura(player: Player): number
 	return a and a.tier or 0
 end
 
+-- chamar so quando um golpe acerta: QG-025 gasta a armadura (gasta = metade da protecao)
 function D.multArmadura(player: Player): number
-	local _, a = D.armadura(player)
-	return a and a.mult or 1
+	local id, a = D.armadura(player)
+	if not a then return 1 end
+	local mult = Desgaste.gastoTotal(player, id) and (1 + a.mult) / 2 or a.mult
+	Desgaste.usar(player, id)
+	return mult
 end
 
 function D.regenEstamina(player: Player): number
@@ -91,7 +96,9 @@ function D.bloqueio(alvo: Player): number
 	end
 	alvo:SetAttribute("Stamina", est - Tiers.ESCUDO.custo_bloqueio)
 	D.fx(alvo, "bloqueio")
-	return Tiers.ESCUDO.mult_bloqueio
+	local gasto = Desgaste.gastoTotal(alvo, "escudo_casca")
+	Desgaste.usar(alvo, "escudo_casca")
+	return gasto and (1 + Tiers.ESCUDO.mult_bloqueio) / 2 or Tiers.ESCUDO.mult_bloqueio
 end
 
 return D

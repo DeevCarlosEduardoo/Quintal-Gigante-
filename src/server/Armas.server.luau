@@ -10,6 +10,7 @@ local Debris = game:GetService("Debris")
 
 local Util = require(ReplicatedStorage.Shared.Systems.Util)
 local Defesa = require(ReplicatedStorage.Shared.Systems.Defesa)
+local Desgaste = require(ReplicatedStorage.Shared.Systems.Desgaste)
 local Tiers = require(ReplicatedStorage.Shared.Data.Tiers)
 
 local V3, CF, rgb, rad = Vector3.new, CFrame.new, Color3.fromRGB, math.rad
@@ -266,6 +267,8 @@ local function atirar(player: Player, dirCliente: any)
 	ultimoTiro[player] = agora
 	player:SetAttribute("Stamina", est - ARCO.estamina)
 	Util.addInv(player, "flecha", -1)
+	local dano = Desgaste.gastoTotal(player, "arco_fibra") and math.ceil(ARCO.dano * 0.5) or ARCO.dano
+	Desgaste.usar(player, "arco_fibra")
 	local dir = dirCliente.Unit
 	local pitch = math.clamp(math.asin(math.clamp(dir.Y, -1, 1)), -ARCO.pitch_max, ARCO.pitch_max)
 	local plano = V3(dir.X, 0, dir.Z)
@@ -296,7 +299,7 @@ local function atirar(player: Player, dirCliente: any)
 	rp.FilterType = Enum.RaycastFilterType.Exclude
 	rp.FilterDescendantsInstances = excluir
 	rp.RespectCanCollide = true
-	table.insert(flechas, { part = p, ponta = ponta, pos = origem, vel = dir * ARCO.velocidade, dono = player, t0 = agora, orig = origem, rp = rp })
+	table.insert(flechas, { part = p, ponta = ponta, pos = origem, vel = dir * ARCO.velocidade, dono = player, t0 = agora, orig = origem, rp = rp, dano = dano })
 end
 
 arcoRemote.OnServerEvent:Connect(atirar)
@@ -330,11 +333,11 @@ RunService.Heartbeat:Connect(function(dt)
 			-- criaturas e chefes: o servidor decide o acerto no trecho percorrido neste quadro
 			local acertou = false
 			for _, api in chefeApis() do
-				if api:Invoke("flecha", f.dono, f.pos, fim, ARCO.dano) then acertou = true break end
+				if api:Invoke("flecha", f.dono, f.pos, fim, f.dano) then acertou = true break end
 			end
 			if not acertou then
 				local c = ServerStorage:FindFirstChild("CriaturasAPI")
-				if c and c:Invoke("flecha", f.dono, f.pos, fim, ARCO.dano) then acertou = true end
+				if c and c:Invoke("flecha", f.dono, f.pos, fim, f.dano) then acertou = true end
 			end
 			if acertou then
 				f.part:Destroy()

@@ -18,10 +18,14 @@ ping.OnServerEvent:Connect(function(player)
 	ping:FireClient(player, "pong")
 end)
 
-Players.PlayerAdded:Connect(function(player)
-	saves[player] = SaveService.load(player)
+local function entrou(player)
+	local data = SaveService.load(player)
+	if not player.Parent then return end
+	saves[player] = data
 	notify:FireClient(player, "Bem-vindo ao Quintal Gigante")
-end)
+end
+Players.PlayerAdded:Connect(entrou)
+for _, p in Players:GetPlayers() do task.spawn(entrou, p) end
 Players.PlayerRemoving:Connect(function(player)
 	if saves[player] then SaveService.save(player, saves[player], true) end
 	saves[player], lastPing[player] = nil, nil

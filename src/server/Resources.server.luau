@@ -7,6 +7,16 @@ local remotes = ReplicatedStorage:WaitForChild("Remotes")
 local craftRemote = Instance.new("RemoteEvent")
 craftRemote.Name = "Craft"
 craftRemote.Parent = remotes
+local Desgaste = require(ReplicatedStorage.Shared.Systems.Desgaste)
+local repararRemote = Instance.new("RemoteEvent") -- QG-025
+repararRemote.Name = "Reparar"
+repararRemote.Parent = remotes
+local ultimoReparo = setmetatable({}, { __mode = "k" })
+repararRemote.OnServerEvent:Connect(function(player, id)
+	if typeof(id) ~= "string" or os.clock() - (ultimoReparo[player] or 0) < 0.3 then return end
+	ultimoReparo[player] = os.clock()
+	Desgaste.reparar(player, id)
+end)
 
 -- QG-007: spots seguem o quintal ~2x (shared/data/Biomas.luau). Essenciais do comeco (pedra, graveto,
 -- fibra, folha, seiva) nunca sao raros: muitos nos na Grama Alta + ao longo das trilhas.
@@ -239,7 +249,8 @@ local function makeNode(def, x, z, y, inicial)
 		local root = char and char:FindFirstChild("HumanoidRootPart")
 		if not root or (root.Position - anchor.Position).Magnitude > prompt.MaxActivationDistance + 8 then return end
 		busy = true
-		local bonus = player:GetAttribute("Has_machado_pedra") and 2 or 1
+		local bonus = (player:GetAttribute("Has_machado_pedra") and not Desgaste.gastoTotal(player, "machado_pedra")) and 2 or 1
+		if precisaMachado then Desgaste.usar(player, "machado_pedra") end
 		addInv(player, def.item, bonus)
 		local notify = game:GetService("ReplicatedStorage"):FindFirstChild("Remotes")
 		notify = notify and notify:FindFirstChild("Notify")

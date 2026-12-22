@@ -122,7 +122,16 @@ end
 player.CharacterAdded:Connect(ligaDano)
 if player.Character then task.spawn(ligaDano, player.Character) end
 
+-- QG-025: save nao carregou (o servidor nao grava nada nesta sessao)
+local function avisaSave()
+	if player:GetAttribute("SaveFalhou") then
+		avisa("Nao consegui carregar seu progresso. Ele esta guardado, mas nada desta sessao sera salvo. Saia e entre de novo.", VERMELHO, 15)
+	end
+end
+task.defer(avisaSave)
+
 player.AttributeChanged:Connect(function(nome)
+	if nome == "SaveFalhou" then avisaSave() return end
 	local carregando = emCarga()
 	if nome == "QuestStep" then
 		atualizaDica()

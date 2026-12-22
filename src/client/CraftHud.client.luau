@@ -5,6 +5,8 @@ local UserInputService = game:GetService("UserInputService")
 local player = Players.LocalPlayer
 local Recipes = require(ReplicatedStorage:WaitForChild("Shared"):WaitForChild("Data"):WaitForChild("Recipes"))
 local craftRemote = ReplicatedStorage:WaitForChild("Remotes"):WaitForChild("Craft")
+local repararRemote = ReplicatedStorage.Remotes:WaitForChild("Reparar")
+local Reparo = require(ReplicatedStorage.Shared.Data.Reparo)
 
 local ICON = {
 	fibra = "🌿", graveto = "🌿", seiva = "🍯", pedra = "⛰️", folha = "🍃", petala = "🌸",
@@ -114,7 +116,13 @@ for i, r in ipairs(Recipes) do
 	text(row, r.desc, UDim2.new(1, -80, 0, 20), UDim2.fromOffset(70, 31), 14, Color3.fromRGB(200, 210, 190), false, Enum.TextXAlignment.Left)
 	local custo = text(row, "", UDim2.new(1, -80, 0, 22), UDim2.fromOffset(70, 48), 16, Color3.fromRGB(255, 220, 140), true, Enum.TextXAlignment.Left)
 	rows[r.id] = { row = row, recipe = r, custo = custo }
-	row.MouseButton1Click:Connect(function() craftRemote:FireServer(r.id) end)
+	row.MouseButton1Click:Connect(function()
+		if player:GetAttribute("Has_" .. r.id) then
+			repararRemote:FireServer(r.id) -- QG-025: item feito e gasto = clique repara
+		else
+			craftRemote:FireServer(r.id)
+		end
+	end)
 end
 
 local function refresh()
@@ -132,6 +140,16 @@ local function refresh()
 		local owned = player:GetAttribute("Has_" .. r.id)
 		entry.custo.Text = owned and "✅ JA FEITO" or table.concat(parts, "   ")
 		entry.row.BackgroundColor3 = owned and Color3.fromRGB(30, 80, 45) or (can and Color3.fromRGB(52, 110, 44) or Color3.fromRGB(38, 54, 34))
+		if owned and Reparo.gasto(player, r.id) > 0 then
+			local reparo, pode = {}, true
+			for item, n in Reparo.custo(player, r.id) do
+				local have = player:GetAttribute("Inv_" .. item) or 0
+				table.insert(reparo, NOME[item] .. " " .. have .. "/" .. n)
+				if have < n then pode = false end
+			end
+			entry.custo.Text = "🔧 " .. Reparo.durabilidade(player, r.id) .. "% · clique p/ reparar: " .. table.concat(reparo, "  ")
+			entry.row.BackgroundColor3 = pode and Color3.fromRGB(130, 95, 35) or Color3.fromRGB(80, 55, 35)
+		end
 	end
 end
 player.AttributeChanged:Connect(refresh)

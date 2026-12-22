@@ -11,6 +11,8 @@ local campoRemote = remotes:WaitForChild("Campo")
 local msgRemote = remotes:WaitForChild("CampoMsg")
 local cartaRemote = remotes:WaitForChild("Carta")
 local Desc = require(ReplicatedStorage.Shared.Data.Descobertas)
+local Reparo = require(ReplicatedStorage.Shared.Data.Reparo)
+local repararRemote = remotes:WaitForChild("Reparar")
 
 local rgb = Color3.fromRGB
 local TEXTO, DOURADO, VERDE, VERMELHO, CINZA = rgb(245, 238, 210), rgb(255, 214, 120), rgb(124, 255, 154), rgb(255, 122, 122), rgb(150, 150, 140)
@@ -266,8 +268,17 @@ local function abaReceitas()
 			btnLinha(f, "Bloqueada", VERDE, false, function() end)
 		else
 			local texto, ok = custoTexto(r.custo, r.k)
+			local gasta = feita and Reparo.gasto(player, id) > 0
+			local podeReparar = false
+			if gasta then
+				local reparo
+				reparo, podeReparar = custoTexto(Reparo.custo(player, id))
+				texto = "Durabilidade " .. Reparo.durabilidade(player, id) .. "%  ·  Reparo: " .. reparo
+			end
 			local f = linha(i, r.icone, r.nome .. tipoTxt, r.desc .. "\n" .. texto, 74, ok and not feita)
-			if feita then
+			if gasta then
+				btnLinha(f, "🔧 Reparar", rgb(150, 100, 50), podeReparar, function() repararRemote:FireServer(id) end)
+			elseif feita then
 				btnLinha(f, "✓ Feito", VERDE, false, function() end)
 			else
 				btnLinha(f, "🛠 Criar", rgb(40, 130, 70), ok and player:GetAttribute("Has_mesa_campo") == true, function() pede("criar", id) end)
@@ -369,7 +380,7 @@ fechar.MouseButton1Click:Connect(function() alterna(false) end)
 player.AttributeChanged:Connect(function(nome)
 	if painel.Visible and (string.sub(nome, 1, 4) == "Inv_" or nome == "Conhecimento" or nome == "SlotsAdapt" or string.sub(nome, 1, 4) == "Has_"
 		or string.sub(nome, 1, 6) == "Livre_" or string.sub(nome, 1, 9) == "Estudado_" or string.sub(nome, 1, 6) == "Carta_"
-		or string.sub(nome, 1, 6) == "Ganha_" or string.sub(nome, 1, 6) == "Adapt_" or string.sub(nome, 1, 5) == "Prog_") then
+		or string.sub(nome, 1, 6) == "Ganha_" or string.sub(nome, 1, 6) == "Adapt_" or string.sub(nome, 1, 5) == "Prog_" or string.sub(nome, 1, 6) == "Gasto_") then
 		refresca()
 	end
 end)

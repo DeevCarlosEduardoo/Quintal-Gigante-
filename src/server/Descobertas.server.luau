@@ -6,6 +6,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 
 local SaveService = require(script.Parent.SaveService)
 local Util = require(ReplicatedStorage.Shared.Systems.Util)
+local Desgaste = require(ReplicatedStorage.Shared.Systems.Desgaste)
 local Desc = require(ReplicatedStorage.Shared.Data.Descobertas)
 local DadosBiomas = require(ReplicatedStorage.Shared.Data.Biomas)
 
@@ -218,8 +219,10 @@ local function ligar(player: Player, tool: Instance)
 	if not arma or tool:GetAttribute("CampoLig") then return end
 	tool:SetAttribute("CampoLig", true)
 	tool.Activated:Connect(function()
-		if arma.corta then cortarGrama(player) end
-		if arma.quebra then quebrarRocha(player) end
+		-- QG-025: so gasta quando cortou/acertou de fato
+		local usou = arma.corta and cortarGrama(player, arma.id)
+		if arma.quebra then usou = quebrarRocha(player, arma.id) or usou end
+		if usou then Desgaste.usar(player, arma.id) end
 	end)
 end
 
@@ -283,7 +286,7 @@ task.spawn(indexaGrama)
 
 local ultimoSwing: { [Player]: number } = {}
 
-cortarGrama = function(player: Player)
+cortarGrama = function(player: Player, id: string)
 	local agora = os.clock()
 	if agora - (ultimoSwing[player] or 0) < 0.7 then return end
 	ultimoSwing[player] = agora
@@ -332,9 +335,10 @@ cortarGrama = function(player: Player)
 			end
 		end
 	end
-	local fibras = math.clamp(math.floor(#sementes / 4), 1, 3)
+	local fibras = Desgaste.gastoTotal(player, id) and 1 or math.clamp(math.floor(#sementes / 4), 1, 3)
 	Util.addInv(player, "fibra", fibras)
 	Util.avisar(player, "Fibra", fibras, Util.inv(player, "fibra"), "fibra")
+	return true
 end
 
 -- ===== rochas grandes: so o Martelo de Pedra quebra =====
@@ -458,7 +462,7 @@ local function quebraRocha(m: Model, player: Player)
 	end)
 end
 
-quebrarRocha = function(player: Player)
+quebrarRocha = function(player: Player, id: string)
 	local agora = os.clock()
 	if agora - (ultimoSwing[player] or 0) < 0.7 then return end
 	ultimoSwing[player] = agora
@@ -474,7 +478,8 @@ quebrarRocha = function(player: Player)
 		end
 	end
 	if not melhor then return end
-	local vida = (melhor:GetAttribute("Vida") or ROCHA_VIDA) - 1
+	local forca = Desgaste.gastoTotal(player, id) and 0.5 or 1
+	local vida = (melhor:GetAttribute("Vida") or ROCHA_VIDA) - forca
 	melhor:SetAttribute("Vida", vida)
 	if vida <= 0 then
 		quebraRocha(melhor, player)
@@ -485,8 +490,10 @@ quebrarRocha = function(player: Player)
 				task.delay(0.12, function() local c = p:GetAttribute("Cor") if p.Parent and c then p.Color = c end end)
 			end
 		end
-		msg(player, "A rocha rachou! (" .. vida .. " golpe" .. (vida > 1 and "s" or "") .. ")", true)
+		local faltam = math.ceil(vida / forca)
+		msg(player, "A rocha rachou! (" .. faltam .. " golpe" .. (faltam > 1 and "s" or "") .. ")", true)
 	end
+	return true
 end
 
 -- ===== escaneamento de criatura -> carta =====

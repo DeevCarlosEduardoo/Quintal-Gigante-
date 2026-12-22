@@ -169,7 +169,9 @@ local function carregar(player: Player)
 	if c.chefe > 0 then player:SetAttribute("Cap4_ChefeDerrotado", true) end
 	if c.peca then
 		player:SetAttribute("Cap4_Peca", true)
-		if Util.inv(player, "engrenagem_mestra") < 1 then player:SetAttribute("Inv_engrenagem_mestra", 1) end
+		-- QG-025: o inventario persiste; so repoe (save antigo) se ela nao estiver na mochila caida
+		local caida = data.cap2 and data.cap2.morte and data.cap2.morte.itens
+		if Util.inv(player, "engrenagem_mestra") < 1 and not (caida and caida.engrenagem_mestra) then player:SetAttribute("Inv_engrenagem_mestra", 1) end
 	end
 	if c.mergulho >= Dados.AR.meta_passo then player:SetAttribute("Cap4_Mergulhou", true) end
 	player:SetAttribute("Cap4Pronto", true)

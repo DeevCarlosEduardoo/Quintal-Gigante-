@@ -36,7 +36,7 @@ Y folha Â· B mochila Â· C craft Â· K construir (R gira, X cancela) Â· M 
 - [ ] Mochila (B) lista Pedra Dura, Perola, Alga, Flecha etc. e mostra a dica [K] (QG-021). Anotar texto cortado.
 
 ## Sistemas
-- **Save (v2-v6)**: jogar ate o passo ~30, sair e entrar. Conferir: passo da missao, Has_* (arco, escudo, armaduras, mascara, traje), marcos, base, chefes ja derrotados, mochila de morte. Inv_* (pedras, flechas) NAO persistem (esperado).
+- **Save (v2-v6)**: jogar ate o passo ~30, sair e entrar. Conferir: passo da missao, Has_* (arco, escudo, armaduras, mascara, traje), marcos, base, chefes ja derrotados, mochila de morte. QG-025: Inv_* e durabilidade tambem voltam iguais (so em servidor real; no Studio o save e desligado).
 - [ ] Sem toast falso ("Missao cumprida", "Novo item") ao reentrar. Sem XP em dobro.
 - [ ] Autosave 90 s da base. Saves antigos entram sem erro no Output (migracao).
 - **Base**: K, fantasma verde/vermelho, cama respawn, bau, fogueira; raid a noite (>=0.6).
@@ -52,7 +52,16 @@ Y folha Â· B mochila Â· C craft Â· K construir (R gira, X cancela) Â· M 
 5. ~~Rajada de UpdateAsync~~ MITIGADO QG-022: SaveService com debounce (1 por 10 s); saida/BindToClose gravam na hora. Revalidar sair/entrar em servidor real.
 6. Circulos das pocas (Capitulo4.POCAS) copiados de world/Kit; se o mapa mudar, atualizar.
 7. Sons de evento usam so assets embutidos (QG-024); sons ambientes seguem com id vazio = silencio.
-8. Se o GetAsync falhar, o save default pode sobrescrever o salvo na saida (SaveService.load). Corrigir antes de publicar.
+8. ~~GetAsync falho sobrescreve o save~~ RESOLVIDO QG-025: 3 tentativas; se falhar, a sessao nao grava nada, o Output avisa e o jogador ve o alerta. Nao testado em servidor real.
+
+## QG-025 conferir (inventario e reparo)
+- [ ] Sair e entrar 2x seguidas com materiais, flechas e carne: quantidades iguais, sem toast de "Novo item"/"Missao cumprida".
+- [ ] Bau: guardar material, sair, entrar: nao duplica (bau + mochila somam o mesmo total).
+- [ ] Morrer, sair sem recuperar, entrar: mochila no chao com os itens, inventario zerado; recuperar 1x. Repetir com a Engrenagem Mestra na mochila: continua 1.
+- [ ] Save antigo (v6) entra sem erro, com Has_* mantidos e inventario vazio (o antigo nunca foi gravado).
+- [ ] Desgaste: usar machado/lanca/arco/escudo e apanhar de armadura. Aviso em 25% restante e em 0%; gasto = metade do efeito, nao some.
+- [ ] Reparo: CRAFT (C) clicar no item feito (linha mostra % e custo); Caderno (M) botao Reparar. Sem material: nao gasta. Texto do custo nao corta na linha.
+- [ ] Ritmo: durabilidade (ex.: machado 120, lanca 80, armadura de folha 60) sem ficar chata.
 
 ## QG-024 conferir (primeiros 10 minutos, fazer com save novo)
 - [ ] Cada passo 1-20 mostra "Falta:" e onde ir; a seta/coluna leva ao item ou bicho certo (inclusive com o alvo atras da camera) e nao fica presa em no ja coletado.
