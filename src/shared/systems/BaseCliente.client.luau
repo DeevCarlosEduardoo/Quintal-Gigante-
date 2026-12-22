@@ -233,6 +233,11 @@ local function chao(x: number, z: number): number?
 	return h and h.Position.Y or nil
 end
 
+-- QG-026: a mira tambem pega pecas da base (paredes, andares) para construir no nivel de cima
+local miraParams = RaycastParams.new()
+miraParams.FilterType = Enum.RaycastFilterType.Include
+miraParams.IgnoreWater = true
+
 local function limpaFantasma()
 	if fantasma then fantasma:Destroy() end
 	fantasma, fantasmaValido, ultimoRes = nil, nil, nil
@@ -329,7 +334,8 @@ RunService.RenderStepped:Connect(function(dt)
 	end
 
 	if not selecionado or not fantasma then return end
-	local hit = workspace:Raycast(raio.Origin, raio.Direction * 600, terraParams)
+	miraParams.FilterDescendantsInstances = { workspace.Terrain, workspace:FindFirstChild("Base") }
+	local hit = workspace:Raycast(raio.Origin, raio.Direction * 600, miraParams)
 	if not hit then
 		fantasma:PivotTo(CFrame.new(0, -1000, 0))
 		ultimoRes, ultimoAlvo = nil, nil

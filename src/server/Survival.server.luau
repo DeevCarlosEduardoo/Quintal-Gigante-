@@ -1,6 +1,7 @@
 -- Fome, sede e ciclo dia/noite.
 local Players = game:GetService("Players")
 local Lighting = game:GetService("Lighting")
+local Cozinha = require(game:GetService("ReplicatedStorage").Shared.Data.Cozinha)
 Players.PlayerAdded:Connect(function(player)
 	player:SetAttribute("Hunger", 100)
 	player:SetAttribute("Thirst", 100)
@@ -12,8 +13,12 @@ Players.PlayerAdded:Connect(function(player)
 			task.wait(10)
 			tick += 1
 			if tick <= 12 then continue end -- QG-024: 2 min sem gastar fome/sede para aprender o basico
-			local h = math.max(0, (player:GetAttribute("Hunger") or 100) - 1)
-			local t = math.max(0, (player:GetAttribute("Thirst") or 100) - (tick % 2 == 0 and 2 or 1))
+			-- QG-026: pratos/bebidas podem segurar a fome ou a sede por um tempo
+			local agora = workspace:GetServerTimeNow()
+			local gastoFome = Cozinha.valor(player, "saciado", agora) > 0 and 0 or 1
+			local gastoSede = Cozinha.valor(player, "hidratado", agora) > 0 and 0 or (tick % 2 == 0 and 2 or 1)
+			local h = math.max(0, (player:GetAttribute("Hunger") or 100) - gastoFome)
+			local t = math.max(0, (player:GetAttribute("Thirst") or 100) - gastoSede)
 			player:SetAttribute("Hunger", h)
 			player:SetAttribute("Thirst", t)
 			local char = player.Character

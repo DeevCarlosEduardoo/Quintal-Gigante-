@@ -1156,7 +1156,7 @@ task.spawn(function()
 			if estado[player] then
 				local r, h = raizDe(player)
 				if r and h then
-					if h.FloorMaterial ~= Enum.Material.Air and r.Position.Y > Dados.MORTE.y_vazio + 10 then ultimoSeguro[player] = r.Position end
+					if not r.Anchored and h.FloorMaterial ~= Enum.Material.Air and r.Position.Y > Dados.MORTE.y_vazio + 10 then ultimoSeguro[player] = r.Position end -- QG-026: nao vale no meio da tirolesa
 					local b = Biomas.em(r.Position.X, r.Position.Z)
 					if b then somaProgresso(player, nil, b.nome, 1) end
 				end

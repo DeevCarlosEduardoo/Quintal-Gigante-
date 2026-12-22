@@ -216,6 +216,7 @@ local function copa()
 	tesouro(centro + para * 4, "Gota Dourada da Copa", { seiva = 5, folha = 6, fibra = 4 }, rgb(255, 214, 80))
 	-- manga madura (comida forte) ao lado do tesouro
 	Consumo.manga(p, centro + V3(-para.Z, 0, para.X) * 11 + V3(0, 0, 0))
+	pasta:SetAttribute("TopoCopa", centro) -- QG-026: saida da tirolesa
 end
 
 -- 6) varal: galho encostado ate o topo do poste, fio como ponte (atalho) ate o outro poste e o premio
@@ -248,6 +249,7 @@ local function varal()
 	rampa(p, V3(ax, ay - 1, Z), V3(X2 + 14, topo2 + 2, Z), 12, rgb(118, 86, 54), Mat.Wood, false)
 	-- degraus de apoio ao pe do galho (folhas) para nao exigir pulo
 	tesouro(V3(X1, topo1 + 2, Z), "Gota Dourada do Varal", { seiva = 3, vidro = 2, fibra = 4 }, rgb(130, 190, 255))
+	pasta:SetAttribute("TopoVaral", V3(X1, topo1 + 2, Z)) -- QG-026: saida da tirolesa
 end
 
 task.spawn(function()

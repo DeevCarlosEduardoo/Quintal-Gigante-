@@ -4,11 +4,18 @@
 local Dados = require(script.Parent.Parent.Data.Base)
 local Biomas = require(script.Parent.Parent.Data.Biomas)
 
+local Tirolesa = require(script.Parent.Parent.Data.Tirolesa)
+
 local V3, CF, rad = Vector3.new, CFrame.new, math.rad
 local G = Dados.GRADE
 local METADE = G / 2
 
 local BaseRegras = {}
+
+local ALT = Dados.ALTURA_PAREDE
+local PAREDES = Dados.PAREDES
+local BORDAS = { parede = true, janela = true, porta = true, portao = true, mureta = true }
+local COBERTURA = { andar = true, teto = true, meiaagua = true }
 
 -- meia-pegada (x, z) de pecas pequenas sem giro
 local PEGADA = { cama = { 2.7, 4.7 }, bau = { 2.3, 1.6 }, fogueira = { 2.6, 2.6 } }
@@ -39,22 +46,67 @@ local function pegadaGirada(tipo: string, rot: number): (number, number)
 	return hx, hz
 end
 
-local function fundacaoSob(pecas, x: number, z: number, folga: number)
-	local melhor, md = nil, math.huge
+-- primeira peca dos tipos na celula (x,z) e, se dado, no nivel y
+local function contemEm(pecas, tipos: { [string]: boolean }, x: number, z: number, raio: number, y: number?)
 	for _, q in pecas do
-		if q.tipo == "fundacao" and math.abs(q.x - x) <= METADE + folga and math.abs(q.z - z) <= METADE + folga then
-			local d = (q.x - x) ^ 2 + (q.z - z) ^ 2
-			if d < md then melhor, md = q, d end
-		end
-	end
-	return melhor
-end
-
-local function contemEm(pecas, tipos: { [string]: boolean }, x: number, z: number, raio: number)
-	for _, q in pecas do
-		if tipos[q.tipo] and math.abs(q.x - x) <= raio and math.abs(q.z - z) <= raio then return q end
+		if tipos[q.tipo] and math.abs(q.x - x) <= raio and math.abs(q.z - z) <= raio and (not y or math.abs(q.y - y) < 1.5) then return q end
 	end
 	return nil
+end
+
+-- escolhe o nivel: o apoio mais alto que nao passa do ponto apontado; se todos passam, o mais baixo
+local function nivel(lista, alvoY: number)
+	local abaixo, baixo = nil, nil
+	for _, q in lista do
+		if q.y <= alvoY + 1.5 and (not abaixo or q.y > abaixo.y) then abaixo = q end
+		if not baixo or q.y < baixo.y then baixo = q end
+	end
+	return abaixo or baixo
+end
+
+-- QG-026: apoio = fundacao ou piso de andar sob o ponto
+local function apoioSob(pecas, alvo: Vector3, folga: number)
+	local lista, md = {}, math.huge
+	for _, q in pecas do
+		if (q.tipo == "fundacao" or q.tipo == "andar") and math.abs(q.x - alvo.X) <= METADE + folga and math.abs(q.z - alvo.Z) <= METADE + folga then
+			local d = (q.x - alvo.X) ^ 2 + (q.z - alvo.Z) ^ 2
+			if d < md - 0.01 then lista, md = { q }, d elseif d <= md + 0.01 then table.insert(lista, q) end
+		end
+	end
+	return nivel(lista, alvo.Y)
+end
+
+local function paredesEm(pecas, x: number, z: number, y: number): number
+	local n = 0
+	for _, q in pecas do
+		if PAREDES[q.tipo] and math.abs(q.x - x) <= METADE + 0.5 and math.abs(q.z - z) <= METADE + 0.5 and math.abs(q.y - y) < 1.5 then n += 1 end
+	end
+	return n
+end
+
+local function vizinhas(a, x: number, z: number): boolean
+	return (math.abs(a.x - x) < 1 and math.abs(math.abs(a.z - z) - G) < 1) or (math.abs(a.z - z) < 1 and math.abs(math.abs(a.x - x) - G) < 1)
+end
+
+-- um piso de andar se sustenta com parede embaixo ou encostado em outro piso que tenha parede embaixo
+local function andarSustentado(pecas, x: number, z: number, y: number): boolean
+	if paredesEm(pecas, x, z, y - ALT) > 0 then return true end
+	for _, q in pecas do
+		if q.tipo == "andar" and math.abs(q.y - y) < 1.5 and vizinhas(q, x, z) and paredesEm(pecas, q.x, q.z, y - ALT) > 0 then return true end
+	end
+	return false
+end
+
+-- demolir: false se tirar "alvo" (mesma tabela contida em "pecas") deixaria algum piso de andar no ar
+function BaseRegras.podeRemover(pecas, alvo): boolean
+	local resto = {}
+	for _, q in pecas do
+		if q ~= alvo then table.insert(resto, q) end
+	end
+	for _, q in resto do
+		if q.tipo == "andar" and andarSustentado(pecas, q.x, q.z, q.y) and not andarSustentado(resto, q.x, q.z, q.y) then return false end
+	end
+	return true
 end
 
 -- recursos/consumiveis (nao colidem, mas ficariam soterrados)
@@ -108,6 +160,11 @@ function BaseRegras.resolver(tipo: string, alvo: Vector3, giro: number, ctx)
 	if math.sqrt(alvo.X ^ 2 + alvo.Z ^ 2) < Dados.SPAWN_LIVRE then
 		return falha("Muito perto da tampinha")
 	end
+	for _, l in Tirolesa.linhas do
+		if math.sqrt((alvo.X - l.chegada.x) ^ 2 + (alvo.Z - l.chegada.z) ^ 2) < Tirolesa.RAIO_LIVRE then
+			return falha("Chegada da tirolesa: deixe livre")
+		end
+	end
 
 	local modo = def.modo
 
@@ -130,36 +187,61 @@ function BaseRegras.resolver(tipo: string, alvo: Vector3, giro: number, ctx)
 		return { ok = true, cf = CF(cx, t, cz), centro = V3(cx, t, cz) }
 
 	elseif modo == "borda" then
-		local melhor, md = nil, math.huge
+		local lista, md = {}, math.huge
 		for _, q in pecas do
-			if q.tipo == "fundacao" and math.abs(q.x - alvo.X) <= G and math.abs(q.z - alvo.Z) <= G then
+			if (q.tipo == "fundacao" or q.tipo == "andar") and math.abs(q.x - alvo.X) <= G and math.abs(q.z - alvo.Z) <= G then
 				for _, e in { { 0, -METADE, 0 }, { 0, METADE, 0 }, { -METADE, 0, 90 }, { METADE, 0, 90 } } do
 					local d = (V3(q.x + e[1], 0, q.z + e[2]) - V3(alvo.X, 0, alvo.Z)).Magnitude
-					if d < md then melhor, md = { q = q, ex = q.x + e[1], ez = q.z + e[2], r = e[3] }, d end
+					local cand = { y = q.y, ex = q.x + e[1], ez = q.z + e[2], r = e[3] }
+					if d < md - 0.01 then lista, md = { cand }, d elseif d <= md + 0.01 then table.insert(lista, cand) end
 				end
 			end
 		end
-		if not melhor or md > 9 then return falha("Aponte para a borda de uma fundacao") end
-		if contemEm(pecas, { parede = true, porta = true }, melhor.ex, melhor.ez, 1.5) then return falha("Esta borda ja tem parede") end
-		return { ok = true, cf = CF(melhor.ex, melhor.q.y, melhor.ez) * CFrame.Angles(0, rad(melhor.r), 0), centro = V3(melhor.ex, melhor.q.y, melhor.ez) }
+		local m = nivel(lista, alvo.Y)
+		if not m or md > 9 then return falha("Aponte para a borda de um piso") end
+		if contemEm(pecas, BORDAS, m.ex, m.ez, 1.5, m.y) then return falha("Esta borda ja tem parede") end
+		return { ok = true, cf = CF(m.ex, m.y, m.ez) * CFrame.Angles(0, rad(m.r), 0), centro = V3(m.ex, m.y, m.ez) }
 
 	elseif modo == "topo" then
-		local f = fundacaoSob(pecas, alvo.X, alvo.Z, 1)
-		if not f then return falha("Aponte para uma fundacao") end
-		if contemEm(pecas, { teto = true }, f.x, f.z, 1) then return falha("Ja tem teto aqui") end
-		local paredes = 0
-		for _, q in pecas do
-			if (q.tipo == "parede" or q.tipo == "porta") and math.abs(q.x - f.x) <= METADE + 0.5 and math.abs(q.z - f.z) <= METADE + 0.5 and math.abs(q.y - f.y) < 1 then
-				paredes += 1
+		local f = apoioSob(pecas, alvo, 1)
+		if not f then return falha("Aponte para um piso com paredes") end
+		if contemEm(pecas, COBERTURA, f.x, f.z, 1, f.y + ALT) then return falha("Ja tem cobertura aqui") end
+		if contemEm(pecas, { escada = true }, f.x, f.z, 1, f.y) then return falha("A rampa precisa do vao aberto") end
+		if paredesEm(pecas, f.x, f.z, f.y) < 1 then return falha("Precisa de pelo menos uma parede") end
+		local y = f.y + ALT
+		local r = tipo == "teto" and rot % 180 or rot
+		return { ok = true, cf = CF(f.x, y, f.z) * CFrame.Angles(0, rad(r), 0), centro = V3(f.x, y, f.z) }
+
+	elseif modo == "andar" then
+		local cx, cz = math.floor(alvo.X / G + 0.5) * G, math.floor(alvo.Z / G + 0.5) * G
+		local f = apoioSob(pecas, V3(cx, alvo.Y, cz), -1)
+		local y = f and f.y + ALT
+		if not y then -- varanda: celula sem piso embaixo, ao lado de um andar
+			local lados = {}
+			for _, q in pecas do
+				if q.tipo == "andar" and vizinhas(q, cx, cz) then table.insert(lados, q) end
 			end
+			local v = nivel(lados, alvo.Y)
+			y = v and v.y
 		end
-		if paredes < 1 then return falha("Precisa de pelo menos uma parede") end
-		local y = f.y + Dados.ALTURA_PAREDE
-		return { ok = true, cf = CF(f.x, y, f.z) * CFrame.Angles(0, rad(rot % 180), 0), centro = V3(f.x, y, f.z) }
+		if not y then return falha("Precisa de piso e paredes embaixo") end
+		if contemEm(pecas, COBERTURA, cx, cz, 1, y) then return falha("Ja tem cobertura aqui") end
+		if contemEm(pecas, { escada = true }, cx, cz, 1, y - ALT) then return falha("A rampa precisa do vao aberto") end
+		if not andarSustentado(pecas, cx, cz, y) then return falha("Precisa de uma parede embaixo") end
+		local base = chao(cx, cz)
+		if not base or y - base > Dados.ALTURA_MAX then return falha("Alto demais") end
+		return { ok = true, cf = CF(cx, y, cz), centro = V3(cx, y, cz) }
+
+	elseif modo == "escada" then
+		local f = apoioSob(pecas, alvo, 0.5)
+		if not f then return falha("Precisa estar sobre um piso") end
+		if contemEm(pecas, { escada = true, cama = true, bau = true, fogueira = true }, f.x, f.z, METADE, f.y) then return falha("Ocupado por outra peca") end
+		if contemEm(pecas, COBERTURA, f.x, f.z, 1, f.y + ALT) then return falha("Tem cobertura em cima") end
+		return { ok = true, cf = CF(f.x, f.y, f.z) * CFrame.Angles(0, rad(rot), 0), centro = V3(f.x, f.y, f.z) }
 
 	else -- piso (cama, bau) e livre (fogueira)
 		local hx, hz = pegadaGirada(tipo, rot)
-		local f = fundacaoSob(pecas, alvo.X, alvo.Z, 0.5)
+		local f = apoioSob(pecas, alvo, 0.5)
 		local x, z, y
 		if f then
 			local lim = 5.3
@@ -167,7 +249,7 @@ function BaseRegras.resolver(tipo: string, alvo: Vector3, giro: number, ctx)
 			z = math.clamp(math.floor(alvo.Z * 2 + 0.5) / 2, f.z - lim + hz, f.z + lim - hz)
 			y = f.y
 		elseif modo == "piso" then
-			return falha("Precisa estar sobre uma fundacao")
+			return falha("Precisa estar sobre um piso")
 		else
 			x, z = alvo.X, alvo.Z
 			-- colada demais em fundacao existente
@@ -184,6 +266,7 @@ function BaseRegras.resolver(tipo: string, alvo: Vector3, giro: number, ctx)
 			if recursoNaArea(x, z, hx + 1, hz + 1) then return falha("Tem recurso no caminho") end
 			if solidoNaArea(CF(x, y + 1.9, z), V3(hx * 2, 2.4, hz * 2), ctx.filtro) then return falha("Algo no caminho") end
 		end
+		if contemEm(pecas, { escada = true }, x, z, METADE, y) then return falha("Ocupado pela rampa") end
 		-- sobreposicao com outras pecas pequenas
 		for _, q in pecas do
 			if PEGADA[q.tipo] then

@@ -124,6 +124,16 @@ for i = 1, 6 do
 	label(slot, tostring(i), UDim2.fromOffset(20, 18), UDim2.fromOffset(4, 2), 13, Color3.fromRGB(245, 238, 210), true)
 end
 
+-- QG-026: "minha base" (atributos BaseX/BaseZ do servidor): casinha no minimapa e rumo sob a bussola
+local casa = label(map, "🏠", UDim2.fromOffset(18, 18), UDim2.fromScale(0.5, 0.5), 15)
+casa.AnchorPoint = Vector2.new(0.5, 0.5)
+casa.ZIndex = 4
+casa.Visible = false
+local rumoBase = label(gui, "", UDim2.fromOffset(320, 16), UDim2.new(0.5, -160, 0, 38), 13, Color3.fromRGB(255, 214, 120), true)
+rumoBase.TextStrokeTransparency = 0.4
+rumoBase.Visible = false
+local SETAS = { "↑", "↗", "→", "↘", "↓", "↙", "←", "↖" }
+
 local current = nil
 RunService.RenderStepped:Connect(function()
 	local char = player.Character
@@ -152,5 +162,20 @@ RunService.RenderStepped:Connect(function()
 		local dirs = { "N", "NE", "L", "SE", "S", "SO", "O", "NO" }
 		local idx = math.floor(((ang + 360) % 360) / 45 + 0.5) % 8 + 1
 		compass.Text = "—  " .. dirs[idx] .. "  —"
+		local bx, bz = player:GetAttribute("BaseX"), player:GetAttribute("BaseZ")
+		casa.Visible = bx ~= nil and bz ~= nil
+		local longe = false
+		if casa.Visible then
+			local cx, cy = noMapa(bx, bz)
+			casa.Position = UDim2.fromScale(math.clamp(cx, 0.06, 0.94), math.clamp(cy, 0.06, 0.94))
+			local dx, dz = bx - p.X, bz - p.Z
+			local dist = math.sqrt(dx * dx + dz * dz)
+			longe = dist > 40 -- perto da base o texto some
+			if longe then
+				local rel = math.deg(math.atan2(dx, -dz)) - ang
+				rumoBase.Text = "🏠 " .. SETAS[math.floor((rel % 360) / 45 + 0.5) % 8 + 1] .. " " .. math.floor(dist) .. " m"
+			end
+		end
+		rumoBase.Visible = longe
 	end
 end)

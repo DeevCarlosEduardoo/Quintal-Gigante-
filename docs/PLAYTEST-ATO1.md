@@ -82,3 +82,16 @@ Y folha Â· B mochila Â· C craft Â· K construir (R gira, X cancela) Â· M 
 - [ ] Sombra escura sob cada criatura: nao flutua em encosta nem parece placa.
 - [ ] Props do mapa (world/) corrigidos no QG-023b: de perto conferir castelo de areia (torres em pe), balde e pazinha do Areal, regador da Horta (deitado), musgo do vaso gigante, limo do cano, manchas de umidade na parede, capacho da porta. Anotar qualquer placa/bloco restante (posicao + print).
 - [ ] FPS com 10+ criaturas por perto e a noite; nevoa/particulas (polen ~-37%, brilho da rachadura ~-75%) sem queda abaixo de 30 FPS; poeira ainda visivel no spawn e a rachadura ainda brilha.
+
+## QG-026 conferir (base, tirolesa, cozinha)
+- [ ] Output ao iniciar sem erro de script; aparece "[Quintal] tirolesas prontas (QG-026)".
+- [ ] K: 13 pecas na lista (rolar). Fantasma verde/vermelho com motivo claro; custo colorido.
+- [ ] Parede, janela, porta e mureta encaixam na borda; porta abre/fecha (E), passa o personagem, fechada bloqueia.
+- [ ] Rampa: subir andando do piso ao andar; R gira o lado. Andar/teto nao entram sobre a celula da rampa.
+- [ ] Andar: so com parede embaixo ou vizinho apoiado; paredes, teto e cama no 2o piso (apontar para o piso de cima). Testar apontar de fora e de dentro.
+- [ ] Demolir parede que sustenta andar: recusa. Demolir na ordem inversa devolve 70%.
+- [ ] Base antiga (so fundacao/parede/teto) continua igual; sair e entrar restaura as pecas novas (servidor real).
+- [ ] Marcador: casinha no minimapa e seta/distancia sob a bussola apontam certo girando a camera; muda ao trocar de cama; some ao demolir tudo.
+- [ ] Tirolesa (mangueira e varal): placa visivel, E no topo, desce sem travar, solta no chao; morrer ou cair no meio solta o personagem; 2 jogadores ao mesmo tempo. Anotar tremor no movimento.
+- [ ] Cozinha: U abre em qualquer lugar; Cozinhar so perto da fogueira (Z no prompt); gasta 1 vez; limite 10.
+- [ ] Efeitos com contador na tela: fome/sede param, vida sobe, estamina volta mais rapido, mordida doi menos; novo prato substitui o anterior; morrer limpa.

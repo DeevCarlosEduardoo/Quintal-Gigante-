@@ -75,14 +75,14 @@ local function atualizaDica()
 end
 
 -- ===== folha de teclas (Y) =====
-local folha = caixa(UDim2.fromOffset(440, 400), UDim2.new(0.5, 0, 0.5, 0), Vector2.new(0.5, 0.5), 15)
+local folha = caixa(UDim2.fromOffset(440, 424), UDim2.new(0.5, 0, 0.5, 0), Vector2.new(0.5, 0.5), 15)
 folha.BackgroundTransparency = 0.05
 folha.TextXAlignment = Enum.TextXAlignment.Left
 folha.TextYAlignment = Enum.TextYAlignment.Top
 local pad = Instance.new("UIPadding")
 pad.PaddingLeft, pad.PaddingTop = UDim.new(0, 16), UDim.new(0, 12)
 pad.Parent = folha
-folha.Text = "TECLAS  (Y fecha)\n\nWASD / ESPACO  mover / pular\nE  pegar, usar, apara (combate)\nF  atacar     Q  esquivar\nC  craft      B  mochila\n1 / 2  equipar ferramenta da hotbar (as demais na mochila do Roblox)\nK  construir  (R gira, X cancela)\nM  caderno de campo   T  escanear\nPerto da fogueira: E calda, G cha, V assar carne\nH  comer carne assada\nJ  tarefas do dia   Y  esta folha\nNa agua: a barra azul e o ar. Suba para respirar\nP  esquadrao (ate 4 amigos)\nN  fabricar flechas   Mouse1  atirar (arco na mao)\nBotao direito ou R  escudo (bloqueio perfeito: 0.5 s apos levantar)\nSegure E em um amigo caido para reviver"
+folha.Text = "TECLAS  (Y fecha)\n\nWASD / ESPACO  mover / pular\nE  pegar, usar, apara (combate)\nF  atacar     Q  esquivar\nC  craft      B  mochila\n1 / 2  equipar ferramenta da hotbar (as demais na mochila do Roblox)\nK  construir  (R gira, X cancela)\nM  caderno de campo   T  escanear\nPerto da fogueira: E calda, G cha, V assar carne\nH  comer carne assada   U  cozinha (pratos e bebidas)\nTirolesa: E no topo da mangueira ou do varal\nJ  tarefas do dia   Y  esta folha\nNa agua: a barra azul e o ar. Suba para respirar\nP  esquadrao (ate 4 amigos)\nN  fabricar flechas   Mouse1  atirar (arco na mao)\nBotao direito ou R  escudo (bloqueio perfeito: 0.5 s apos levantar)\nSegure E em um amigo caido para reviver"
 
 UserInputService.InputBegan:Connect(function(input, processed)
 	if processed then return end

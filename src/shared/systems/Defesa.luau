@@ -4,6 +4,7 @@
 local ReplicatedStorage = game:GetService("ReplicatedStorage")
 local Tiers = require(ReplicatedStorage.Shared.Data.Tiers)
 local Desgaste = require(ReplicatedStorage.Shared.Systems.Desgaste)
+local Cozinha = require(ReplicatedStorage.Shared.Data.Cozinha)
 
 local D = {}
 
@@ -31,16 +32,19 @@ end
 
 -- chamar so quando um golpe acerta: QG-025 gasta a armadura (gasta = metade da protecao)
 function D.multArmadura(player: Player): number
+	-- QG-026: prato de resistencia vale para todo golpe que passa por aqui, com ou sem armadura
+	local prato = 1 - Cozinha.valor(player, "resistencia", workspace:GetServerTimeNow())
 	local id, a = D.armadura(player)
-	if not a then return 1 end
+	if not a then return prato end
 	local mult = Desgaste.gastoTotal(player, id) and (1 + a.mult) / 2 or a.mult
 	Desgaste.usar(player, id)
-	return mult
+	return mult * prato
 end
 
+-- estamina extra por ciclo do Combat: armadura + bebida de folego
 function D.regenEstamina(player: Player): number
 	local _, a = D.armadura(player)
-	return a and a.regen or 0
+	return (a and a.regen or 0) + Cozinha.valor(player, "folego", workspace:GetServerTimeNow())
 end
 
 function D.stunExtra(player: Player): number

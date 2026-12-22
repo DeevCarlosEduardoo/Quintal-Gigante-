@@ -12,9 +12,25 @@ Base.SPAWN_LIVRE = 32 -- raio sem construcao em volta da tampinha (kit inicial)
 Base.REEMBOLSO = 0.7
 
 -- ordem do menu
-Base.ORDEM = { "fundacao", "parede", "porta", "teto", "cama", "bau", "fogueira" }
+Base.ORDEM = { "fundacao", "parede", "janela", "porta", "portao", "mureta", "escada", "andar", "teto", "meiaagua", "cama", "bau", "fogueira" }
+
+-- QG-026: pecas de borda que contam como parede (sustentam teto/andar)
+Base.PAREDES = { parede = true, janela = true, porta = true, portao = true }
+Base.ALTURA_MAX = 30 -- piso de andar mais alto permitido acima do chao (2 andares)
 
 Base.pecas = {
+	janela = { nome = "Parede com Janela", icone = "🪟", modo = "borda", raio = 6,
+		custo = { folha = 3, graveto = 3 }, desc = "Parede com vao para olhar o quintal." },
+	portao = { nome = "Porta de Graveto", icone = "🚪", modo = "borda", raio = 6,
+		custo = { graveto = 6, fibra = 2 }, desc = "Porta que abre e fecha (E). Sustenta teto e andar." },
+	mureta = { nome = "Mureta de Graveto", icone = "🚧", modo = "borda", raio = 6,
+		custo = { graveto = 3, fibra = 1 }, desc = "Meia parede: guarda-corpo para o andar de cima." },
+	escada = { nome = "Rampa de Gravetos", icone = "📐", modo = "escada", raio = 7,
+		custo = { graveto = 8, fibra = 2 }, desc = "Sobe um andar. R gira o lado da subida." },
+	andar = { nome = "Piso de Andar", icone = "🟫", modo = "andar", raio = 8.5,
+		custo = { graveto = 6, fibra = 3 }, desc = "Segundo piso. Precisa de parede embaixo (ou piso vizinho apoiado)." },
+	meiaagua = { nome = "Telhado Inclinado", icone = "📎", modo = "topo", raio = 7,
+		custo = { folha = 5, graveto = 3 }, desc = "Telhado simples de uma agua. R gira a queda." },
 	fundacao = { nome = "Fundacao de Graveto", icone = "🪵", modo = "solo", raio = 8.5,
 		custo = { graveto = 6, fibra = 2 }, desc = "Piso de gravetos. Base de tudo; encaixa na grade e nas vizinhas." },
 	parede = { nome = "Parede de Folha", icone = "🍃", modo = "borda", raio = 6,

@@ -1,0 +1,19 @@
+{
+  "items": [
+    {
+      "type": "file",
+      "path": "00 - In\u00edcio.md",
+      "title": "In\u00edcio"
+    },
+    {
+      "type": "file",
+      "path": "01 - Estado atual.md",
+      "title": "Estado atual"
+    },
+    {
+      "type": "file",
+      "path": "02 - Qualidade - uma coisa de cada vez.md",
+      "title": "Qualidade"
+    }
+  ]
+}

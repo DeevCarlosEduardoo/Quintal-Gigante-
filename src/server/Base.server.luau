@@ -37,6 +37,8 @@ local entradaDe: { [Model]: { dono: Player, entry: any } } = {}
 local fogueiras: { Model } = {}
 local ultimoPedido: { [Player]: number } = {}
 
+local marcaBase: (Player) -> () -- definida antes de materializar
+
 local function msg(player: Player, texto: string, ok: boolean?)
 	msgRemote:FireClient(player, texto, ok ~= false)
 end
@@ -123,8 +125,31 @@ local function cozinhar(player: Player, a: Part, id: string)
 	msg(player, r.nome .. " pronta! +" .. r.ganho .. (r.attr == "Hunger" and " fome" or " sede"), true)
 end
 
+-- QG-026: porta abre/fecha girando as partes com atributo Porta em volta da dobradica (estado nao salva: nasce fechada)
+local function ligaPorta(model: Model)
+	local a = ancora(model, V3(0, 3.2, 0))
+	local pr = prompt(a, "Abrir", "Porta de Graveto", nil, 0)
+	local aberta, ultimo = false, 0
+	pr.Triggered:Connect(function(jogador)
+		if os.clock() - ultimo < 0.5 or Util.distancia(jogador, a.Position) > 22 then return end
+		ultimo = os.clock()
+		aberta = not aberta
+		local dobradica = model:GetPivot() * CF(-2.1, 0, 0)
+		local gira = dobradica * CFrame.Angles(0, rad(aberta and 100 or -100), 0) * dobradica:Inverse()
+		for _, q in model:GetDescendants() do
+			if q:IsA("BasePart") and q:GetAttribute("Porta") then
+				q.CFrame = gira * q.CFrame
+				if q.Name == "Colisor" then q.CanCollide = not aberta end
+			end
+		end
+		pr.ActionText = aberta and "Fechar" or "Abrir"
+	end)
+end
+
 local function extras(model: Model, tipo: string, dono: Player, entry: any)
-	if tipo == "cama" then
+	if tipo == "portao" then
+		ligaPorta(model)
+	elseif tipo == "cama" then
 		local sp = Instance.new("SpawnLocation")
 		sp.Name = "CamaSpawn"
 		sp.Anchored = true
@@ -143,6 +168,7 @@ local function extras(model: Model, tipo: string, dono: Player, entry: any)
 			jogador.RespawnLocation = sp
 			local meus = dadosDe[jogador]
 			if meus then meus.cama = (jogador == dono) and entry.id or meus.cama end
+			marcaBase(jogador)
 			msg(jogador, "Voce renasce aqui agora. Boa soneca!", true)
 		end)
 	elseif tipo == "bau" then
@@ -174,8 +200,29 @@ local function extras(model: Model, tipo: string, dono: Player, entry: any)
 			pr.UIOffset = Vector2.new(0, r.offset or 0)
 			pr.Triggered:Connect(function(jogador) cozinhar(jogador, a, id) end)
 		end
+		-- QG-026: abre o painel de pratos e bebidas (Cozinha.server)
+		local cozinha = prompt(a, "Pratos e bebidas (U)", "Fogueira", Enum.KeyCode.Z, 0.2)
+		cozinha.UIOffset = Vector2.new(0, -136)
+		cozinha.Triggered:Connect(function(jogador)
+			local r = remotes:FindFirstChild("CozinhaMsg")
+			if r and Util.distancia(jogador, a.Position) <= 22 then r:FireClient(jogador, "abrir", true) end
+		end)
 		table.insert(fogueiras, model)
 	end
+end
+
+-- QG-026: marcador "minha base" (bussola/minimapa): a cama escolhida, senao a 1a fundacao
+function marcaBase(player: Player)
+	local b = dadosDe[player]
+	local alvo = nil
+	if b then
+		for _, e in b.pecas do
+			if e.t == "cama" and e.id == b.cama then alvo = e break end
+			if e.t == "fundacao" and not alvo then alvo = e end
+		end
+	end
+	player:SetAttribute("BaseX", alvo and alvo.x or nil)
+	player:SetAttribute("BaseZ", alvo and alvo.z or nil)
 end
 
 -- ===== materializacao =====
@@ -236,6 +283,7 @@ local function carregar(player: Player)
 			end
 		end
 	end
+	marcaBase(player)
 	if #limpas > 0 then msg(player, "Sua base foi restaurada (" .. #limpas .. " pecas).", true) end
 end
 
@@ -284,6 +332,7 @@ local function colocar(player: Player, tipo: any, alvo: any, giro: any)
 			b.cama = entry.id
 		end
 	end
+	marcaBase(player)
 	msg(player, def.nome .. " colocada", true)
 end
 
@@ -294,13 +343,22 @@ local function demolir(player: Player, m: any)
 	local raiz = raizDe(player)
 	if not raiz or (raiz.Position - m:GetPivot().Position).Magnitude > Dados.ALCANCE + 14 then return end
 	local e = ent.entry
-	if e.t == "fundacao" then
-		for _, q in BaseRegras.lerPecas(pasta) do
-			if q.tipo ~= "fundacao" and math.abs(q.x - e.x) <= 7 and math.abs(q.z - e.z) <= 7 and q.y >= e.y - 0.5 then
-				return msg(player, "Remova o que esta sobre a fundacao primeiro", false)
-			end
+	-- QG-026: regras por nivel (nada fica no ar)
+	local pecas = BaseRegras.lerPecas(pasta)
+	local esta = nil
+	for _, q in pecas do
+		if q.modelo == m then esta = q break end
+	end
+	if not esta then return end
+	if e.t == "fundacao" or e.t == "andar" then
+		for _, q in pecas do
+			local dy = q.y - e.y
+			local emCima = q.tipo ~= "fundacao" and q.tipo ~= "andar" and math.abs(q.x - e.x) <= 7 and math.abs(q.z - e.z) <= 7 and math.abs(dy) < 0.5
+			local cobre = (q.tipo == "andar" or q.tipo == "teto" or q.tipo == "meiaagua") and math.abs(q.x - e.x) <= 1 and math.abs(q.z - e.z) <= 1 and math.abs(dy - Dados.ALTURA_PAREDE) < 1.5
+			if q.modelo ~= m and (emCima or cobre) then return msg(player, "Remova o que esta sobre o piso primeiro", false) end
 		end
 	end
+	if not BaseRegras.podeRemover(pecas, esta) then return msg(player, "Isto sustenta um andar. Remova o piso de cima primeiro", false) end
 	local def = Dados.pecas[e.t]
 	for item, n in def.custo do
 		Util.addInv(player, item, math.floor(n * Dados.REEMBOLSO))
@@ -326,6 +384,7 @@ local function demolir(player: Player, m: any)
 	if i then table.remove(fogueiras, i) end
 	entradaDe[m] = nil
 	m:Destroy()
+	marcaBase(player)
 	msg(player, def.nome .. " desmontada (recuperou parte do material)", true)
 end
 

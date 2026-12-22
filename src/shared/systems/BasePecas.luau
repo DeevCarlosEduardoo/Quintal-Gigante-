@@ -221,4 +221,96 @@ function BasePecas.fantasma(m: Model, valido: boolean)
 	end
 end
 
+-- ===== QG-026: pecas novas =====
+function CONSTRUTORES.janela(m: Model)
+	local H = Dados.ALTURA_PAREDE
+	montante(m, -5.8, H + 0.2)
+	montante(m, 5.8, H + 0.2)
+	painel(m, -5.5, 3, 0.1, H, 0)
+	painel(m, 2.5, 3, 0.1, H, 20)
+	painel(m, -2.5, 5, 0.1, 3, 40)
+	painel(m, -2.5, 5, 6, H, 60)
+	for _, y in { 3, 6 } do
+		p(m, V3(5.4, 0.5, 0.9), CF(0, y, 0), rgb(120, 84, 50), MAT.Wood, nil, false, "Moldura")
+	end
+	p(m, V3(0.35, 3, 0.35), CF(0, 4.5, 0), rgb(120, 84, 50), MAT.Wood, nil, false, "Moldura")
+	colisor(m, V3(3.3, H, 1), CF(-4.15, H / 2, 0))
+	colisor(m, V3(3.3, H, 1), CF(4.15, H / 2, 0))
+	colisor(m, V3(5, 3, 1), CF(0, 1.5, 0))
+	colisor(m, V3(5, 2, 1), CF(0, 7, 0))
+end
+
+function CONSTRUTORES.portao(m: Model)
+	local H = Dados.ALTURA_PAREDE
+	montante(m, -5.8, H + 0.2)
+	montante(m, 5.8, H + 0.2)
+	montante(m, -2.4, 6.6)
+	montante(m, 2.4, 6.6)
+	painel(m, -5.5, 3.1, 0.1, H, 20)
+	painel(m, 2.4, 3.1, 0.1, H, 40)
+	painel(m, -2.4, 4.8, 6.9, H, 60)
+	p(m, V3(5, 0.7, 0.8), CF(0, 6.7, 0), rgb(120, 84, 50), MAT.Wood, nil, false, "Verga")
+	colisor(m, V3(3.4, H, 1), CF(-4.1, H / 2, 0))
+	colisor(m, V3(3.4, H, 1), CF(4.1, H / 2, 0))
+	colisor(m, V3(4.8, 1.7, 1), CF(0, H - 0.85, 0))
+	-- folha da porta (atributo Porta: o servidor gira em volta da dobradica x = -2.1)
+	local folhas = {}
+	for i = 0, 3 do
+		table.insert(folhas, p(m, V3(1.02, 6.2, 0.45), CF(-1.53 + i * 1.02, 3.15, 0), MADEIRA[i + 1], MAT.Wood, nil, false, "Tabua"))
+	end
+	for _, y in { 1.3, 5 } do
+		table.insert(folhas, p(m, V3(4, 0.45, 0.75), CF(0, y, 0), rgb(84, 58, 36), MAT.Wood, nil, false, "Travessa"))
+	end
+	table.insert(folhas, p(m, V3(0.6, 0.6, 1), CF(1.4, 3.2, 0), rgb(232, 190, 80), MAT.Metal, BOLA, false, "Puxador"))
+	table.insert(folhas, colisor(m, V3(4.3, 6.4, 0.9), CF(0, 3.2, 0)))
+	for _, q in folhas do q:SetAttribute("Porta", true) end
+end
+
+function CONSTRUTORES.mureta(m: Model)
+	for _, x in { -5.8, -2, 2, 5.8 } do
+		montante(m, x, 3.2)
+	end
+	for _, y in { 1.6, 3.1 } do
+		p(m, V3(11.6, 0.55, 0.55), CF(0, y, 0), rgb(120, 84, 50), MAT.Wood, CIL, false, "Travessa")
+	end
+	colisor(m, V3(11.6, 3.3, 0.8), CF(0, 1.65, 0))
+end
+
+-- sobe de z=+6 (nivel do piso) ate z=-6 (um andar acima)
+function CONSTRUTORES.escada(m: Model)
+	local H = Dados.ALTURA_PAREDE
+	local ang, comp = math.atan2(H, 12), math.sqrt(144 + H * H)
+	local base = CF(0, H / 2, 0) * CFrame.Angles(ang, 0, 0)
+	p(m, V3(7, 0.8, comp), base * CF(0, -0.4, 0), MADEIRA[2], MAT.Wood, nil, true, "Prancha")
+	for i = 1, 7 do
+		p(m, V3(7, 0.3, 0.5), base * CF(0, 0.1, -comp / 2 + i * comp / 8), MADEIRA[i % 4 + 1], MAT.Wood, nil, false, "Ripa")
+	end
+	for _, x in { -3.6, 3.6 } do
+		p(m, V3(0.6, 0.8, comp), base * CF(x, 0, 0), rgb(98, 66, 40), MAT.Wood, nil, false, "Borda")
+		vertical(m, H - 1, 0.8, CF(x, (H - 1) / 2, -5.4), rgb(96, 64, 40), MAT.Wood, false)
+	end
+end
+
+function CONSTRUTORES.andar(m: Model)
+	for i = 0, 5 do
+		p(m, V3(1.94, 0.7, 12), CF(-5 + i * 2, -0.35, 0), MADEIRA[(i + 2) % 4 + 1], MAT.Wood, nil, true, "Tabua")
+	end
+	for _, z in { -5, 5 } do
+		p(m, V3(12, 0.7, 0.7), CF(0, -0.9, z), rgb(98, 66, 40), MAT.Wood, CIL, false, "Viga")
+	end
+end
+
+function CONSTRUTORES.meiaagua(m: Model)
+	local alt, larg = 3.2, 13
+	local ang, comp = math.atan2(alt, larg), math.sqrt(alt * alt + larg * larg)
+	local base = CF(0, alt / 2 + 0.2, 0) * CFrame.Angles(ang, 0, 0)
+	for k = 0, 2 do
+		p(m, V3(4.45, 0.6, comp), base * CF(-4.4 + k * 4.4, 0, 0), FOLHA[k + 1], MAT.Grass, nil, true, "Placa")
+	end
+	for _, x in { -6, 6 } do
+		vertical(m, alt, 0.7, CF(x, alt / 2, -6), rgb(104, 70, 44), MAT.Wood, false)
+		p(m, V3(0.5, 0.5, comp), base * CF(x, -0.45, 0), rgb(104, 70, 44), MAT.Wood, nil, false, "Caibro")
+	end
+end
+
 return BasePecas
